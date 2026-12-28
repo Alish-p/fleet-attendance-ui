@@ -14,7 +14,6 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TextField from '@mui/material/TextField';
-import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -28,8 +27,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Iconify } from 'src/components/iconify';
-import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { EmptyContent } from 'src/components/empty-content';
+import { RowActionsMenu } from 'src/components/table/row-actions-menu';
+import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 
@@ -145,7 +145,7 @@ export function CrudMasterView({
         </Stack>
 
         <TableContainer>
-          <Table sx={{ minWidth: 680 }}>
+          <Table size="small" sx={{ minWidth: 680 }}>
             <TableHead>
               <TableRow>
                 {columns.map((col) => (
@@ -153,7 +153,7 @@ export function CrudMasterView({
                     {col.label}
                   </TableCell>
                 ))}
-                <TableCell align="right">Actions</TableCell>
+                <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -187,20 +187,31 @@ export function CrudMasterView({
                         {col.render ? col.render(row) : row[col.id] || '-'}
                       </TableCell>
                     ))}
-                    <TableCell align="right">
-                      <IconButton
-                        aria-label={`Edit ${title}`}
-                        onClick={() => handleOpenEdit(row)}
-                      >
-                        <Iconify icon="solar:pen-bold" />
-                      </IconButton>
-                      <IconButton
-                        aria-label={`Delete ${title}`}
-                        color="error"
-                        onClick={() => handleDelete(row)}
-                      >
-                        <Iconify icon="solar:trash-bin-trash-bold" />
-                      </IconButton>
+                    <TableCell align="right" sx={{ px: 1 }}>
+                      <RowActionsMenu
+                        row={row}
+                        ariaLabel={`Actions for ${title}`}
+                        actions={[
+                          {
+                            label: 'Edit',
+                            icon: 'solar:pen-bold',
+                            onClick: (item) => handleOpenEdit(item),
+                          },
+                          {
+                            label: 'Delete',
+                            icon: 'solar:trash-bin-trash-bold',
+                            color: 'error.main',
+                            divider: true,
+                            onClick: (item) => handleDelete(item),
+                            confirm: {
+                              title: `Delete ${title.replace(/s$/, '')}`,
+                              content: 'Are you sure you want to delete this record?',
+                              actionText: 'Delete',
+                              color: 'error',
+                            },
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

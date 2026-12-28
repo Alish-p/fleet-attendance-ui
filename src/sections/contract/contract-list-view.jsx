@@ -9,13 +9,11 @@ import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
-import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TextField from '@mui/material/TextField';
-import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -32,43 +30,10 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
-import { usePopover, CustomPopover } from 'src/components/custom-popover';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
-
-function ContractActionsMenu({ row, onEdit, onDelete }) {
-  const popover = usePopover();
-
-  return (
-    <>
-      <IconButton aria-label={`Actions for ${row.contractNo}`} onClick={popover.onOpen}>
-        <Iconify icon="eva:more-vertical-fill" />
-      </IconButton>
-      <CustomPopover open={popover.open} anchorEl={popover.anchorEl} onClose={popover.onClose}>
-        <MenuItem
-          onClick={() => {
-            popover.onClose();
-            onEdit(row._id);
-          }}
-        >
-          <Iconify icon="solar:pen-bold" />
-          Edit
-        </MenuItem>
-        <MenuItem
-          sx={{ color: 'error.main' }}
-          onClick={() => {
-            popover.onClose();
-            onDelete(row._id);
-          }}
-        >
-          <Iconify icon="solar:trash-bin-trash-bold" />
-          Delete
-        </MenuItem>
-      </CustomPopover>
-    </>
-  );
-}
 
 export function ContractListView() {
   const router = useRouter();
@@ -173,7 +138,7 @@ export function ContractListView() {
         </Stack>
 
         <TableContainer>
-          <Table sx={{ minWidth: 820 }}>
+          <Table size="small" sx={{ minWidth: 820 }}>
             <TableHead>
               <TableRow>
                 <TableCell padding="checkbox">
@@ -191,7 +156,7 @@ export function ContractListView() {
                 <TableCell>Slabs</TableCell>
                 <TableCell>Effective Period</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell align="right" />
+                <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -258,11 +223,30 @@ export function ContractListView() {
                           {row.status === 'active' ? 'Active' : 'Inactive'}
                         </Label>
                       </TableCell>
-                      <TableCell align="right">
-                        <ContractActionsMenu
+                      <TableCell align="right" sx={{ px: 1 }}>
+                        <RowActionsMenu
                           row={row}
-                          onEdit={(id) => router.push(paths.dashboard.contract.edit(id))}
-                          onDelete={handleDelete}
+                          ariaLabel={`Actions for ${row.contractNo}`}
+                          actions={[
+                            {
+                              label: 'Edit',
+                              icon: 'solar:pen-bold',
+                              onClick: (item) => router.push(paths.dashboard.contract.edit(item._id)),
+                            },
+                            {
+                              label: 'Delete',
+                              icon: 'solar:trash-bin-trash-bold',
+                              color: 'error.main',
+                              divider: true,
+                              onClick: (item) => handleDelete(item._id),
+                              confirm: {
+                                title: 'Delete Contract',
+                                content: `Are you sure you want to delete ${row.contractNo}?`,
+                                actionText: 'Delete',
+                                color: 'error',
+                              },
+                            },
+                          ]}
                         />
                       </TableCell>
                     </TableRow>

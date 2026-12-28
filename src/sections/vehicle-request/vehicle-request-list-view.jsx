@@ -35,6 +35,7 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
@@ -121,7 +122,7 @@ export function VehicleRequestListView() {
 
       <Card>
         <TableContainer>
-          <Table sx={{ minWidth: 820 }}>
+          <Table size="small" sx={{ minWidth: 820 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Request</TableCell>
@@ -131,7 +132,7 @@ export function VehicleRequestListView() {
                 <TableCell>Fulfillment</TableCell>
                 <TableCell>Start Date</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell align="right">Action</TableCell>
+                <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -184,17 +185,21 @@ export function VehicleRequestListView() {
                           {row.status.replace('_', ' ')}
                         </Label>
                       </TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          variant="soft"
-                          disabled={row.fulfilledCount >= row.quantity}
-                          onClick={() =>
-                            router.push(`${paths.dashboard.deployment.root}?requestId=${row._id}`)
-                          }
-                        >
-                          Deploy
-                        </Button>
+                      <TableCell align="right" sx={{ px: 1 }}>
+                        <RowActionsMenu
+                          row={row}
+                          ariaLabel={`Actions for ${row.requestNo}`}
+                          actions={[
+                            {
+                              label: 'Deploy Vehicle',
+                              icon: 'mingcute:truck-line',
+                              disabled: row.fulfilledCount >= row.quantity,
+                              disabledReason: 'All requested vehicles deployed',
+                              onClick: (item) =>
+                                router.push(`${paths.dashboard.deployment.root}?requestId=${item._id}`),
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   );

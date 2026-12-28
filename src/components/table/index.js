@@ -10,6 +10,8 @@ export * from './table-empty-rows';
 
 export * from './table-head-custom';
 
+export * from './row-actions-menu';
+
 export * from './generic-table-row';
 
 export * from './table-loading-bar';

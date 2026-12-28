@@ -12,6 +12,7 @@ import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
+import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import { endpoints } from 'src/utils/axios';
@@ -23,11 +24,13 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList } from 'src/query/use-resource';
 
 export function BillingListView({ mode = 'customer' }) {
+  const router = useRouter();
   const isVendor = mode === 'transporter';
   const { data, isLoading } = useResourceList(
     isVendor ? 'transporterPayments' : 'invoices',
@@ -64,7 +67,7 @@ export function BillingListView({ mode = 'customer' }) {
 
       <Card>
         <TableContainer>
-          <Table sx={{ minWidth: 820 }}>
+          <Table size="small" sx={{ minWidth: 820 }}>
             <TableHead>
               <TableRow>
                 <TableCell>{isVendor ? 'Payment No' : 'Invoice No'}</TableCell>
@@ -73,7 +76,7 @@ export function BillingListView({ mode = 'customer' }) {
                 <TableCell>Contract</TableCell>
                 <TableCell align="right">Amount</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell align="right">View</TableCell>
+                <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -126,18 +129,23 @@ export function BillingListView({ mode = 'customer' }) {
                           {status}
                         </Label>
                       </TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          component={RouterLink}
-                          href={
-                            isVendor
-                              ? paths.dashboard.transporterPayment.details(row._id)
-                              : paths.dashboard.invoice.details(row._id)
-                          }
-                        >
-                          Open
-                        </Button>
+                      <TableCell align="right" sx={{ px: 1 }}>
+                        <RowActionsMenu
+                          row={row}
+                          ariaLabel={`Actions for ${isVendor ? row.paymentNo : row.invoiceNo}`}
+                          actions={[
+                            {
+                              label: 'Open',
+                              icon: 'solar:eye-bold',
+                              onClick: (item) =>
+                                router.push(
+                                  isVendor
+                                    ? paths.dashboard.transporterPayment.details(item._id)
+                                    : paths.dashboard.invoice.details(item._id)
+                                ),
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   );

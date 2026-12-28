@@ -34,6 +34,7 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
@@ -187,7 +188,7 @@ export function DeploymentListView() {
 
       <Card>
         <TableContainer>
-          <Table sx={{ minWidth: 960 }}>
+          <Table size="small" sx={{ minWidth: 960 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Slot</TableCell>
@@ -197,7 +198,7 @@ export function DeploymentListView() {
                 <TableCell>City / Hub</TableCell>
                 <TableCell>Shift</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -272,23 +273,26 @@ export function DeploymentListView() {
                         {row.status}
                       </Label>
                     </TableCell>
-                    <TableCell align="right">
-                      <Button
-                        size="small"
-                        variant="soft"
-                        color="info"
-                        onClick={() => {
-                          setReplaceTarget(row);
-                          setReplaceForm({
-                            newVehicleId: '',
-                            driverId: row.driverId?._id || '',
-                            effectiveDate: dayjs().format('YYYY-MM-DD'),
-                            reason: 'Breakdown replacement',
-                          });
-                        }}
-                      >
-                        Replace
-                      </Button>
+                    <TableCell align="right" sx={{ px: 1 }}>
+                      <RowActionsMenu
+                        row={row}
+                        ariaLabel={`Actions for ${row.deploymentCode}`}
+                        actions={[
+                          {
+                            label: 'Replace Vehicle',
+                            icon: 'solar:refresh-circle-bold',
+                            onClick: (item) => {
+                              setReplaceTarget(item);
+                              setReplaceForm({
+                                newVehicleId: '',
+                                driverId: item.driverId?._id || '',
+                                effectiveDate: dayjs().format('YYYY-MM-DD'),
+                                reason: 'Breakdown replacement',
+                              });
+                            },
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
