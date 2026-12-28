@@ -1,13 +1,18 @@
 import dayjs from 'dayjs';
+import { useState, useCallback } from 'react';
 
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import Card from '@mui/material/Card';
 import Link from '@mui/material/Link';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
+import { alpha } from '@mui/material/styles';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
+import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
@@ -15,11 +20,14 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { useBoolean } from 'src/hooks/use-boolean';
+import { useFilters } from 'src/hooks/use-filters';
+
 import { endpoints } from 'src/utils/axios';
 
 import { formatINR } from 'src/constants/billing';
-
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useResourceList, useResourceItem } from 'src/query/use-resource';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -27,17 +35,68 @@ import { EmptyContent } from 'src/components/empty-content';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { useTable, TablePaginationCustom } from 'src/components/table';
+import { CustomerSelectDialog, TransporterSelectDialog } from 'src/components/entity-dialogs';
 
-import { useResourceList } from 'src/query/use-resource';
+import { BillingTableToolbar } from './billing-table-toolbar';
+import { BillingTableFiltersResult } from './billing-table-filters-result';
+
+// ----------------------------------------------------------------------
+
+const DEFAULT_FILTERS = {
+  search: '',
+  partyId: '',
+  month: '',
+  status: 'all',
+};
+
+const INVOICE_STATUS_TABS = [
+  { value: 'all', label: 'All' },
+  { value: 'Pending', label: 'Pending' },
+  { value: 'Partial Received', label: 'Partial Received' },
+  { value: 'Received', label: 'Received' },
+  { value: 'Cancelled', label: 'Cancelled' },
+];
+
+const PAYMENT_STATUS_TABS = [
+  { value: 'all', label: 'All' },
+  { value: 'generated', label: 'Generated' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
 export function BillingListView({ mode = 'customer' }) {
   const router = useRouter();
   const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const isVendor = mode === 'transporter';
-  const { data, isLoading } = useResourceList(
+  const partyDialog = useBoolean();
+  const { filters, handleFilters, handleResetFilters, canReset } = useFilters(DEFAULT_FILTERS, {
+    onResetPage: table.onResetPage,
+  });
+
+  const [selectedParty, setSelectedParty] = useState(null);
+
+  const matchedSelectedParty =
+    selectedParty && selectedParty._id === filters.partyId ? selectedParty : null;
+  const { data: fetchedParty } = useResourceItem(
+    isVendor ? 'transporters' : 'customers',
+    isVendor ? endpoints.transporters : endpoints.customers,
+    !matchedSelectedParty && filters.partyId ? filters.partyId : null
+  );
+  const activeParty = matchedSelectedParty || fetchedParty || null;
+  const selectedPartyName = isVendor ? activeParty?.transportName : activeParty?.customerName;
+
+  const statusTabs = isVendor ? PAYMENT_STATUS_TABS : INVOICE_STATUS_TABS;
+  const statusLabel = statusTabs.find((tab) => tab.value === filters.status)?.label;
+
+  const { data, isLoading, isError } = useResourceList(
     isVendor ? 'transporterPayments' : 'invoices',
     isVendor ? endpoints.transporterPayments : endpoints.invoices,
     {
+      search: filters.search || undefined,
+      [isVendor ? 'transporterId' : 'customerId']: filters.partyId || undefined,
+      month: filters.month || undefined,
+      [isVendor ? 'status' : 'invoiceStatus']:
+        filters.status === 'all' ? undefined : filters.status,
       page: table.page + 1,
       rowsPerPage: table.rowsPerPage,
     }
@@ -45,6 +104,24 @@ export function BillingListView({ mode = 'customer' }) {
 
   const rows = data?.results || [];
   const totalCount = data?.total || 0;
+
+  const handleClearParty = useCallback(() => {
+    setSelectedParty(null);
+    handleFilters('partyId', '');
+  }, [handleFilters]);
+
+  const handleResetAll = useCallback(() => {
+    setSelectedParty(null);
+    handleResetFilters();
+  }, [handleResetFilters]);
+
+  const handlePartyChange = useCallback(
+    (party) => {
+      setSelectedParty(party);
+      handleFilters('partyId', party?._id || '');
+    },
+    [handleFilters]
+  );
 
   return (
     <DashboardContent>
@@ -58,9 +135,7 @@ export function BillingListView({ mode = 'customer' }) {
           <Button
             component={RouterLink}
             href={
-              isVendor
-                ? paths.dashboard.transporterPayment.new
-                : paths.dashboard.invoice.new
+              isVendor ? paths.dashboard.transporterPayment.new : paths.dashboard.invoice.new
             }
             variant="contained"
             startIcon={<Iconify icon="mingcute:add-line" />}
@@ -72,6 +147,42 @@ export function BillingListView({ mode = 'customer' }) {
       />
 
       <Card>
+        <Tabs
+          value={filters.status}
+          onChange={(_, value) => handleFilters('status', value)}
+          sx={(theme) => ({
+            px: 2.5,
+            boxShadow: `inset 0 -2px 0 0 ${alpha(theme.palette.grey[500], 0.08)}`,
+          })}
+        >
+          {statusTabs.map((tab) => (
+            <Tab key={tab.value} value={tab.value} label={tab.label} />
+          ))}
+        </Tabs>
+
+        <BillingTableToolbar
+          isVendor={isVendor}
+          filters={filters}
+          onFilters={handleFilters}
+          selectedPartyName={selectedPartyName}
+          onOpenPartyDialog={partyDialog.onTrue}
+          onClearParty={handleClearParty}
+        />
+
+        {canReset && (
+          <BillingTableFiltersResult
+            isVendor={isVendor}
+            filters={filters}
+            onFilters={handleFilters}
+            onResetFilters={handleResetAll}
+            totalResults={totalCount}
+            statusLabel={statusLabel}
+            selectedPartyName={selectedPartyName}
+            onClearParty={handleClearParty}
+            sx={{ px: 2, pb: 2 }}
+          />
+        )}
+
         <TableContainer>
           <Table size="small" sx={{ minWidth: 820 }}>
             <TableHead>
@@ -93,17 +204,31 @@ export function BillingListView({ mode = 'customer' }) {
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading && rows.length === 0 && (
+              {!isLoading && isError && (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                    <Typography color="error">
+                      {`Failed to load ${isVendor ? 'transporter payments' : 'invoices'}.`}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading && !isError && rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7}>
                     <EmptyContent
-                      title={`No ${isVendor ? 'transporter payments' : 'invoices'} yet`}
+                      title={
+                        canReset
+                          ? `No matching ${isVendor ? 'transporter payments' : 'invoices'}`
+                          : `No ${isVendor ? 'transporter payments' : 'invoices'} yet`
+                      }
                       sx={{ py: 4 }}
                     />
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading &&
+                !isError &&
                 rows.map((row) => {
                   const status = isVendor ? row.status : row.invoiceStatus;
                   const statusColor =
@@ -192,6 +317,22 @@ export function BillingListView({ mode = 'customer' }) {
           onRowsPerPageChange={table.onChangeRowsPerPage}
         />
       </Card>
+
+      {isVendor ? (
+        <TransporterSelectDialog
+          open={partyDialog.value}
+          onClose={partyDialog.onFalse}
+          selectedTransporter={activeParty}
+          onTransporterChange={handlePartyChange}
+        />
+      ) : (
+        <CustomerSelectDialog
+          open={partyDialog.value}
+          onClose={partyDialog.onFalse}
+          selectedCustomer={activeParty}
+          onCustomerChange={handlePartyChange}
+        />
+      )}
     </DashboardContent>
   );
 }
