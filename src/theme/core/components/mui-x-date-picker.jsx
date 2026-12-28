@@ -2,7 +2,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import { buttonClasses } from '@mui/material/Button';
 import { dialogActionsClasses } from '@mui/material/DialogActions';
 
-import { stylesMode } from '../../styles';
+import { stylesMode, hideScrollY } from '../../styles';
 
 // ----------------------------------------------------------------------
 
@@ -189,11 +189,24 @@ const MuiPickersPopper = {
   },
 };
 
+const MuiMultiSectionDigitalClockSection = {
+  /** **************************************
+   * STYLE
+   *************************************** */
+  styleOverrides: {
+    root: {
+      // Hide oversized native scrollbars that overlap the 56px clock columns; scrolling stays enabled.
+      ...hideScrollY,
+    },
+  },
+};
+
 // ----------------------------------------------------------------------
 
 export const datePicker = {
   MuiPickersPopper,
   MuiPickersLayout,
+  MuiMultiSectionDigitalClockSection,
   // Date
   MuiDatePicker,
   MuiDateTimePicker,

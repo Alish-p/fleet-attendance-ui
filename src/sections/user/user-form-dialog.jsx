@@ -65,7 +65,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <Box component="form" onSubmit={handleSubmit}>
+      <Box component="form" onSubmit={handleSubmit} autoComplete="off">
         <DialogTitle>{isEdit ? 'Edit User' : 'Add User'}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
@@ -74,6 +74,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
               label="Full Name"
               value={values.name}
               onChange={(e) => setField('name', e.target.value)}
+              inputProps={{ autoComplete: 'off' }}
             />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
@@ -82,6 +83,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
                 label="Email"
                 value={values.email}
                 onChange={(e) => setField('email', e.target.value)}
+                inputProps={{ autoComplete: 'off' }}
               />
               <TextField
                 fullWidth
@@ -89,6 +91,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
                 label="Mobile"
                 value={values.mobile}
                 onChange={(e) => setField('mobile', e.target.value)}
+                inputProps={{ autoComplete: 'off' }}
               />
             </Stack>
             {!isEdit && (
@@ -98,6 +101,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
                 label="Password"
                 value={values.password}
                 onChange={(e) => setField('password', e.target.value)}
+                inputProps={{ autoComplete: 'new-password' }}
               />
             )}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -120,6 +124,7 @@ export function UserFormDialog({ open, onClose, record = null }) {
                 label="Designation"
                 value={values.designation}
                 onChange={(e) => setField('designation', e.target.value)}
+                inputProps={{ autoComplete: 'off' }}
               />
             </Stack>
           </Stack>
