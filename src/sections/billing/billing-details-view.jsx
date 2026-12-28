@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
-import { useState } from 'react';
-import { PDFDownloadLink } from '@react-pdf/renderer';
 import { toast } from 'sonner';
+import { pdf } from '@react-pdf/renderer';
+import { useState, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -27,6 +27,10 @@ import { RouterLink } from 'src/routes/components';
 
 import axios, { endpoints } from 'src/utils/axios';
 
+import { DashboardContent } from 'src/layouts/dashboard';
+import { useResourceItem } from 'src/query/use-resource';
+import { BillingStatementPDF } from 'src/pdfs/billing-statement-pdf';
+import { buildSafePdfFilename } from 'src/pdfs/billing-statement-pdf.utils';
 import {
   formatINR,
   getTaxTypeColor,
@@ -34,22 +38,18 @@ import {
   ATTENDANCE_STATUS_MAP,
 } from 'src/constants/billing';
 
-import { DashboardContent } from 'src/layouts/dashboard';
-
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useTenantContext } from 'src/auth/tenant';
-import { useResourceItem } from 'src/query/use-resource';
-
-import { BillingStatementPDF } from 'src/pdfs/billing-statement-pdf';
 
 export function BillingDetailsView({ mode = 'customer' }) {
   const isVendor = mode === 'transporter';
   const { id } = useParams();
   const tenant = useTenantContext();
   const [showLogs, setShowLogs] = useState(true);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const endpoint = isVendor ? endpoints.transporterPayments : endpoints.invoices;
   const { data: doc, isLoading, refetch } = useResourceItem(
@@ -57,6 +57,30 @@ export function BillingDetailsView({ mode = 'customer' }) {
     endpoint,
     id
   );
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (!doc || isDownloadingPdf) return;
+    try {
+      setIsDownloadingPdf(true);
+      const docNo = isVendor ? doc.paymentNo : doc.invoiceNo;
+      const logs = (isVendor ? doc.paidAttendanceIds : doc.invoicedAttendanceIds) || [];
+      const blob = await pdf(
+        <BillingStatementPDF doc={doc} tenant={tenant} mode={mode} logs={logs} />
+      ).toBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = buildSafePdfFilename(docNo, isVendor ? 'payment-advice' : 'invoice');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to generate PDF');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  }, [doc, isDownloadingPdf, isVendor, mode, tenant]);
 
   if (isLoading) {
     return (
@@ -122,22 +146,20 @@ export function BillingDetailsView({ mode = 'customer' }) {
         ]}
         action={
           <Stack direction="row" spacing={1.5}>
-            <PDFDownloadLink
-              document={
-                <BillingStatementPDF doc={doc} tenant={tenant} mode={mode} logs={logs} />
+            <Button
+              variant="soft"
+              startIcon={
+                isDownloadingPdf ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <Iconify icon="solar:download-bold" />
+                )
               }
-              fileName={`${docNo.replace(/\//g, '-')}.pdf`}
+              disabled={isDownloadingPdf}
+              onClick={handleDownloadPdf}
             >
-              {({ loading }) => (
-                <Button
-                  variant="soft"
-                  startIcon={<Iconify icon="solar:download-bold" />}
-                  disabled={loading}
-                >
-                  {loading ? 'Preparing...' : 'Download PDF'}
-                </Button>
-              )}
-            </PDFDownloadLink>
+              {isDownloadingPdf ? 'Preparing...' : 'Download PDF'}
+            </Button>
             {isVendor && status === 'generated' && (
               <Button variant="contained" color="success" onClick={handleMarkPaid}>
                 Mark Paid

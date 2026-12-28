@@ -8,7 +8,6 @@ import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
@@ -113,12 +112,21 @@ export function BillingListView({ mode = 'customer' }) {
                       : status === 'Received' || status === 'paid'
                         ? 'success'
                         : 'warning';
+                  const detailHref = isVendor
+                    ? paths.dashboard.transporterPayment.details(row._id)
+                    : paths.dashboard.invoice.details(row._id);
                   return (
                     <TableRow key={row._id} hover>
                       <TableCell>
-                        <Typography variant="subtitle2" color="warning.main">
+                        <Link
+                          component={RouterLink}
+                          href={detailHref}
+                          variant="subtitle2"
+                          color="warning.main"
+                          underline="hover"
+                        >
                           {isVendor ? row.paymentNo : row.invoiceNo}
-                        </Typography>
+                        </Link>
                       </TableCell>
                       <TableCell>
                         {isVendor && row.transporterId?._id ? (
@@ -164,12 +172,7 @@ export function BillingListView({ mode = 'customer' }) {
                             {
                               label: 'Open',
                               icon: 'solar:eye-bold',
-                              onClick: (item) =>
-                                router.push(
-                                  isVendor
-                                    ? paths.dashboard.transporterPayment.details(item._id)
-                                    : paths.dashboard.invoice.details(item._id)
-                                ),
+                              onClick: () => router.push(detailHref),
                             },
                           ]}
                         />
