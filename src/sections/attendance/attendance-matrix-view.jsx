@@ -8,6 +8,7 @@ import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
+import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
@@ -32,6 +33,7 @@ import { exportToExcel } from 'src/utils/export-to-excel';
 
 import { ATTENDANCE_STATUS_MAP, ATTENDANCE_STATUS_OPTIONS } from 'src/constants/billing';
 
+import { varAlpha } from 'src/theme/styles';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Label } from 'src/components/label';
@@ -46,6 +48,23 @@ import {
   isNonWorkingStatus,
   getDefaultShiftTimes,
 } from './attendance-time-utils';
+
+function getTodayColumnSx(theme, { isHeader = false, isBottomEdge = false } = {}) {
+  const edgeColor = varAlpha(theme.vars.palette.primary.mainChannel, 0.32);
+  const shadows = [`inset 1px 0 0 0 ${edgeColor}`, `inset -1px 0 0 0 ${edgeColor}`];
+
+  if (isHeader) {
+    shadows.push(`inset 0 2px 0 0 ${theme.vars.palette.primary.main}`);
+  }
+  if (isBottomEdge) {
+    shadows.push(`inset 0 -2px 0 0 ${theme.vars.palette.primary.main}`);
+  }
+
+  return {
+    bgcolor: varAlpha(theme.vars.palette.primary.mainChannel, isHeader ? 0.14 : 0.08),
+    boxShadow: shadows.join(', '),
+  };
+}
 
 export function AttendanceMatrixView() {
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
@@ -70,6 +89,10 @@ export function AttendanceMatrixView() {
     loadMatrix();
   }, [loadMatrix]);
 
+  const today = dayjs();
+  const todayKey = today.format('YYYY-MM-DD');
+  const isCurrentMonth = month === today.format('YYYY-MM');
+  const hasMatrixRows = !isLoading && data.matrix.length > 0;
   const dayNumbers = Array.from({ length: data.daysInMonth || 30 }, (_, i) => i + 1);
 
   const modalShiftHours = Number(cellModal?.deployment?.shiftHours) || 12;
@@ -229,6 +252,11 @@ export function AttendanceMatrixView() {
               </Label>
             ))}
           </Stack>
+          {isCurrentMonth && (
+            <Label color="primary" variant="filled" sx={{ ml: { sm: 'auto' }, flexShrink: 0 }}>
+              {`Today: ${today.format('DD MMM')}`}
+            </Label>
+          )}
         </Stack>
 
         <TableContainer>
@@ -236,11 +264,51 @@ export function AttendanceMatrixView() {
             <TableHead>
               <TableRow>
                 <TableCell sx={{ minWidth: 170 }}>Slot / Vehicle</TableCell>
-                {dayNumbers.map((d) => (
-                  <TableCell key={d} align="center" sx={{ px: 0.5, minWidth: 34 }}>
-                    {d}
-                  </TableCell>
-                ))}
+                {dayNumbers.map((d) => {
+                  const dateKey = `${month}-${String(d).padStart(2, '0')}`;
+                  const isToday = dateKey === todayKey;
+                  return (
+                    <TableCell
+                      key={d}
+                      align="center"
+                      aria-current={isToday ? 'date' : undefined}
+                      sx={(theme) => ({
+                        px: 0.5,
+                        minWidth: 34,
+                        ...(isToday &&
+                          getTodayColumnSx(theme, {
+                            isHeader: true,
+                            isBottomEdge: !hasMatrixRows,
+                          })),
+                      })}
+                    >
+                      {isToday ? (
+                        <Tooltip title={`Today (${today.format('DD MMM YYYY')})`} arrow>
+                          <Box
+                            component="span"
+                            sx={{
+                              width: 24,
+                              height: 24,
+                              borderRadius: '50%',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: 'primary.main',
+                              color: 'primary.contrastText',
+                              fontSize: 12,
+                              fontWeight: 700,
+                              lineHeight: 1,
+                            }}
+                          >
+                            {d}
+                          </Box>
+                        </Tooltip>
+                      ) : (
+                        d
+                      )}
+                    </TableCell>
+                  );
+                })}
                 <TableCell align="right">P</TableCell>
                 <TableCell align="right">A</TableCell>
                 <TableCell align="right">KM</TableCell>
@@ -263,50 +331,70 @@ export function AttendanceMatrixView() {
                 </TableRow>
               )}
               {!isLoading &&
-                data.matrix.map((item) => (
-                  <TableRow key={item.deployment._id} hover>
-                    <TableCell>
-                      <Typography variant="subtitle2">
-                        {item.deployment.primaryVehicleId?.vehicleNo || item.deployment.deploymentCode}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {item.deployment.deploymentCode} • {item.deployment.customerId?.customerName}
-                      </Typography>
-                    </TableCell>
-                    {dayNumbers.map((d) => {
-                      const key = `${month}-${String(d).padStart(2, '0')}`;
-                      const log = item.days[key];
-                      const meta = log ? ATTENDANCE_STATUS_MAP[log.status] : null;
-                      return (
-                        <TableCell key={d} align="center" sx={{ px: 0.25 }}>
-                          <Box
-                            component="button"
-                            type="button"
-                            aria-label={`${item.deployment.deploymentCode} ${key}`}
-                            onClick={() => openCellModal(item.deployment, key, log)}
-                            sx={{
-                              width: 26,
-                              height: 26,
-                              border: 'none',
-                              borderRadius: 0.75,
-                              cursor: 'pointer',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              bgcolor: meta ? `${meta.color}.lighter` : 'background.neutral',
-                              color: meta ? `${meta.color}.darker` : 'text.disabled',
-                            }}
+                data.matrix.map((item, rowIndex) => {
+                  const isLastRow = rowIndex === data.matrix.length - 1;
+                  return (
+                    <TableRow key={item.deployment._id} hover>
+                      <TableCell>
+                        <Typography variant="subtitle2">
+                          {item.deployment.primaryVehicleId?.vehicleNo ||
+                            item.deployment.deploymentCode}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {item.deployment.deploymentCode} •{' '}
+                          {item.deployment.customerId?.customerName}
+                        </Typography>
+                      </TableCell>
+                      {dayNumbers.map((d) => {
+                        const key = `${month}-${String(d).padStart(2, '0')}`;
+                        const isToday = key === todayKey;
+                        const log = item.days[key];
+                        const meta = log ? ATTENDANCE_STATUS_MAP[log.status] : null;
+                        return (
+                          <TableCell
+                            key={d}
+                            align="center"
+                            sx={(theme) => ({
+                              px: 0.25,
+                              ...(isToday &&
+                                getTodayColumnSx(theme, { isBottomEdge: isLastRow })),
+                            })}
                           >
-                            {meta ? meta.short : '-'}
-                          </Box>
-                        </TableCell>
-                      );
-                    })}
-                    <TableCell align="right">{item.summary.present + item.summary.replacement}</TableCell>
-                    <TableCell align="right">{item.summary.absent}</TableCell>
-                    <TableCell align="right">{item.summary.totalKm}</TableCell>
-                    <TableCell align="right">{item.summary.extraHours}</TableCell>
-                  </TableRow>
-                ))}
+                            <Box
+                              component="button"
+                              type="button"
+                              aria-label={`${item.deployment.deploymentCode} ${key}${isToday ? ' (Today)' : ''}`}
+                              onClick={() => openCellModal(item.deployment, key, log)}
+                              sx={{
+                                width: 26,
+                                height: 26,
+                                border: 'none',
+                                borderRadius: 0.75,
+                                cursor: 'pointer',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                bgcolor: meta
+                                  ? `${meta.color}.lighter`
+                                  : isToday
+                                    ? 'background.paper'
+                                    : 'background.neutral',
+                                color: meta ? `${meta.color}.darker` : 'text.disabled',
+                              }}
+                            >
+                              {meta ? meta.short : '-'}
+                            </Box>
+                          </TableCell>
+                        );
+                      })}
+                      <TableCell align="right">
+                        {item.summary.present + item.summary.replacement}
+                      </TableCell>
+                      <TableCell align="right">{item.summary.absent}</TableCell>
+                      <TableCell align="right">{item.summary.totalKm}</TableCell>
+                      <TableCell align="right">{item.summary.extraHours}</TableCell>
+                    </TableRow>
+                  );
+                })}
             </TableBody>
           </Table>
         </TableContainer>
