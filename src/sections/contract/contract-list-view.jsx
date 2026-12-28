@@ -32,23 +32,27 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { useTable, TablePaginationCustom } from 'src/components/table';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 
 export function ContractListView() {
   const router = useRouter();
+  const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
 
   const { data, isLoading, refetch } = useResourceList('contracts', endpoints.contracts, {
     partyType: tab === 'all' ? undefined : tab,
-    search,
-    limit: 100,
+    search: search || undefined,
+    page: table.page + 1,
+    rowsPerPage: table.rowsPerPage,
   });
   const { removeMutation } = useResourceMutations('contracts', endpoints.contracts);
 
   const rows = data?.results || [];
+  const totalCount = data?.total || 0;
 
   const handleToggleAll = (checked) => {
     setSelected(checked ? rows.map((r) => r._id) : []);
@@ -98,7 +102,14 @@ export function ContractListView() {
       />
 
       <Card>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ px: 2.5 }}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => {
+            setTab(v);
+            table.onResetPage();
+          }}
+          sx={{ px: 2.5 }}
+        >
           <Tab value="all" label="All" />
           <Tab value="customer" label="Customer" />
           <Tab value="transporter" label="Transporter" />
@@ -115,7 +126,10 @@ export function ContractListView() {
             fullWidth
             placeholder="Search contract no, title, city, or vehicle type..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              table.onResetPage();
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -255,6 +269,14 @@ export function ContractListView() {
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          count={totalCount}
+          page={table.page}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Card>
     </DashboardContent>
   );

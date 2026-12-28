@@ -66,6 +66,10 @@ import { Iconify } from 'src/components/iconify';
 import { TableSkeleton } from 'src/components/table';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
+  CustomerSelectDialog,
+  TransporterSelectDialog,
+} from 'src/components/entity-dialogs';
+import {
   DATE_RANGE_PRESETS,
   CustomDateRangePicker,
 } from 'src/components/custom-date-range-picker';
@@ -136,7 +140,7 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
     : tenant?.config?.invoice?.defaultTaxType || 'FCM_18';
 
   const [partyId, setPartyId] = useState('');
-  const [partySearch, setPartySearch] = useState('');
+  const [selectedParty, setSelectedParty] = useState(null);
   const [contractId, setContractId] = useState('');
   const [billingStart, setBillingStart] = useState(dayjs().startOf('month'));
   const [billingEnd, setBillingEnd] = useState(dayjs().endOf('month'));
@@ -156,11 +160,6 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: partiesData } = useResourceList(
-    isVendor ? 'transporters' : 'customers',
-    isVendor ? endpoints.transporters : endpoints.customers,
-    { limit: 200 }
-  );
   const { data: contractsData, isLoading: isLoadingContracts } = useResourceList(
     'contracts',
     endpoints.contracts,
@@ -170,23 +169,6 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
       limit: 200,
     }
   );
-
-  const parties = useMemo(() => partiesData?.results || [], [partiesData]);
-  const selectedParty = useMemo(
-    () => parties.find((p) => p._id === partyId) || null,
-    [parties, partyId]
-  );
-
-  const filteredParties = useMemo(() => {
-    const q = partySearch.trim().toLowerCase();
-    if (!q) return parties;
-    return parties.filter((p) => {
-      const name = (isVendor ? p.transportName : p.customerName) || '';
-      const phone = p.cellNo || '';
-      const gst = (isVendor ? p.gstNo : p.GSTNo) || '';
-      return [name, phone, gst].some((field) => field.toLowerCase().includes(q));
-    });
-  }, [parties, partySearch, isVendor]);
 
   const partyContracts = useMemo(
     () =>
@@ -292,6 +274,7 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
 
   const handleSelectParty = (party) => {
     setPartyId(party._id);
+    setSelectedParty(party);
     setContractId('');
     setLines([]);
     setPendingAdvances([]);
@@ -301,7 +284,6 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
     if (isVendor) {
       setTdsPercentage(party.tdsPercentage ?? tenant?.config?.transporterPayment?.defaultTdsPercentage ?? 1);
     }
-    setPartySearch('');
     partyDialog.onFalse();
   };
 
@@ -1334,63 +1316,21 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
       </Box>
 
       {/* Party Picker Dialog */}
-      <Dialog open={partyDialog.value} onClose={partyDialog.onFalse} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ pb: 1.5 }}>
-          Select {isVendor ? 'Transporter' : 'Customer'}
-        </DialogTitle>
-        <DialogContent>
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="Search name, phone, or GSTIN..."
-            value={partySearch}
-            onChange={(e) => setPartySearch(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Iconify icon="eva:search-fill" sx={{ color: 'text.disabled' }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={{ mt: 0.5, mb: 2 }}
-          />
-          <Stack spacing={1} sx={{ maxHeight: 360, overflowY: 'auto' }}>
-            {filteredParties.map((party) => {
-              const name = isVendor ? party.transportName : party.customerName;
-              const isSelected = party._id === partyId;
-              return (
-                <Card
-                  key={party._id}
-                  variant="outlined"
-                  onClick={() => handleSelectParty(party)}
-                  sx={{
-                    p: 1.5,
-                    cursor: 'pointer',
-                    borderColor: isSelected ? 'primary.main' : 'divider',
-                    bgcolor: isSelected ? 'action.selected' : 'background.paper',
-                    '&:hover': { bgcolor: 'action.hover' },
-                  }}
-                >
-                  <Typography variant="subtitle2">{name}</Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {[party.city, party.state, party.cellNo].filter(Boolean).join(' • ')}
-                  </Typography>
-                </Card>
-              );
-            })}
-            {filteredParties.length === 0 && (
-              <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 3 }}>
-                No matches found
-              </Typography>
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button variant="outlined" color="inherit" onClick={partyDialog.onFalse}>
-            Close
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {isVendor ? (
+        <TransporterSelectDialog
+          open={partyDialog.value}
+          onClose={partyDialog.onFalse}
+          selectedTransporter={selectedParty}
+          onTransporterChange={handleSelectParty}
+        />
+      ) : (
+        <CustomerSelectDialog
+          open={partyDialog.value}
+          onClose={partyDialog.onFalse}
+          selectedCustomer={selectedParty}
+          onCustomerChange={handleSelectParty}
+        />
+      )}
 
       {/* Billing Period Range Picker */}
       <CustomDateRangePicker

@@ -26,6 +26,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 
+import { useBoolean } from 'src/hooks/use-boolean';
+
 import axios, { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
 
@@ -38,6 +40,14 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { useTable, TablePaginationCustom } from 'src/components/table';
+import { DialogSelectButton } from 'src/components/dialog-select-button';
+import {
+  DriverSelectDialog,
+  VehicleSelectDialog,
+  CustomerSelectDialog,
+  TransporterSelectDialog,
+} from 'src/components/entity-dialogs';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 
@@ -62,7 +72,21 @@ export function DeploymentListView() {
   const [searchParams] = useSearchParams();
   const initialRequestId = searchParams.get('requestId') || '';
 
+  const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
+  const customerDialog = useBoolean();
+  const transporterDialog = useBoolean();
+  const vehicleDialog = useBoolean();
+  const driverDialog = useBoolean();
+  const replaceVehicleDialog = useBoolean();
+  const replaceDriverDialog = useBoolean();
+
   const [createOpen, setCreateOpen] = useState(Boolean(initialRequestId));
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [selectedTransporter, setSelectedTransporter] = useState(null);
+  const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [selectedReplaceVehicle, setSelectedReplaceVehicle] = useState(null);
+  const [selectedReplaceDriver, setSelectedReplaceDriver] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [replaceTarget, setReplaceTarget] = useState(null);
   const [replaceForm, setReplaceForm] = useState({
@@ -73,15 +97,10 @@ export function DeploymentListView() {
   });
 
   const { data, isLoading, refetch } = useResourceList('deployments', endpoints.deployments, {
-    limit: 100,
+    page: table.page + 1,
+    rowsPerPage: table.rowsPerPage,
   });
   const { data: requestsData } = useResourceList('requests', endpoints.requests, { limit: 200 });
-  const { data: customersData } = useResourceList('customers', endpoints.customers, { limit: 200 });
-  const { data: transportersData } = useResourceList('transporters', endpoints.transporters, {
-    limit: 200,
-  });
-  const { data: vehiclesData } = useResourceList('vehicles', endpoints.vehicles, { limit: 300 });
-  const { data: driversData } = useResourceList('drivers', endpoints.drivers, { limit: 300 });
   const { data: contractsData } = useResourceList('contracts', endpoints.contracts, {
     status: 'active',
     limit: 200,
@@ -89,17 +108,17 @@ export function DeploymentListView() {
   const { createMutation } = useResourceMutations('deployments', endpoints.deployments);
 
   const rows = data?.results || [];
+  const totalCount = data?.total || 0;
   const requests = requestsData?.results || [];
-  const customers = customersData?.results || [];
-  const transporters = transportersData?.results || [];
-  const vehicles = vehiclesData?.results || [];
-  const drivers = driversData?.results || [];
   const contracts = contractsData?.results || [];
 
   useEffect(() => {
     if (!initialRequestId || requests.length === 0) return;
     const reqDoc = requests.find((r) => r._id === initialRequestId);
     if (reqDoc) {
+      if (reqDoc.customerId && typeof reqDoc.customerId === 'object') {
+        setSelectedCustomer(reqDoc.customerId);
+      }
       setForm((prev) => ({
         ...prev,
         requestId: reqDoc._id,
@@ -138,6 +157,14 @@ export function DeploymentListView() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (!form.customerId) {
+      toast.error('Please select a customer');
+      return;
+    }
+    if (!form.primaryVehicleId) {
+      toast.error('Please select a primary vehicle');
+      return;
+    }
     try {
       await createMutation.mutateAsync({
         ...form,
@@ -149,6 +176,10 @@ export function DeploymentListView() {
       });
       toast.success('Vehicle deployed');
       setCreateOpen(false);
+      setSelectedCustomer(null);
+      setSelectedTransporter(null);
+      setSelectedVehicle(null);
+      setSelectedDriver(null);
       setForm(EMPTY_FORM);
     } catch (err) {
       toast.error(err?.message || 'Failed to deploy vehicle');
@@ -158,6 +189,10 @@ export function DeploymentListView() {
   const handleReplace = async (e) => {
     e.preventDefault();
     if (!replaceTarget) return;
+    if (!replaceForm.newVehicleId) {
+      toast.error('Please select a replacement vehicle');
+      return;
+    }
     try {
       await axios.post(`${endpoints.deployments}/${replaceTarget._id}/replace-vehicle`, {
         ...replaceForm,
@@ -165,6 +200,8 @@ export function DeploymentListView() {
       });
       toast.success('Replacement vehicle recorded');
       setReplaceTarget(null);
+      setSelectedReplaceVehicle(null);
+      setSelectedReplaceDriver(null);
       await refetch();
     } catch (err) {
       toast.error(err?.message || 'Failed to replace vehicle');
@@ -285,6 +322,12 @@ export function DeploymentListView() {
                             icon: 'solar:refresh-circle-bold',
                             onClick: (item) => {
                               setReplaceTarget(item);
+                              setSelectedReplaceVehicle(null);
+                              setSelectedReplaceDriver(
+                                item.driverId && typeof item.driverId === 'object'
+                                  ? item.driverId
+                                  : null
+                              );
                               setReplaceForm({
                                 newVehicleId: '',
                                 driverId: item.driverId?._id || '',
@@ -301,6 +344,14 @@ export function DeploymentListView() {
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          count={totalCount}
+          page={table.page}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Card>
 
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
@@ -323,22 +374,13 @@ export function DeploymentListView() {
               </TextField>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  select
-                  fullWidth
-                  required
-                  label="Customer"
-                  value={form.customerId}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, customerId: e.target.value, customerContractId: '' }))
-                  }
-                >
-                  {customers.map((c) => (
-                    <MenuItem key={c._id} value={c._id}>
-                      {c.customerName}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                <DialogSelectButton
+                  onClick={customerDialog.onTrue}
+                  placeholder="Select Customer *"
+                  selected={selectedCustomer?.customerName}
+                  iconName="solar:user"
+                  iconNameSelected="solar:user-bold"
+                />
                 <TextField
                   select
                   fullWidth
@@ -358,26 +400,13 @@ export function DeploymentListView() {
               </Stack>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Transporter"
-                  value={form.transporterId}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      transporterId: e.target.value,
-                      transporterContractId: '',
-                    }))
-                  }
-                >
-                  <MenuItem value="">Own Fleet</MenuItem>
-                  {transporters.map((t) => (
-                    <MenuItem key={t._id} value={t._id}>
-                      {t.transportName}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                <DialogSelectButton
+                  onClick={transporterDialog.onTrue}
+                  placeholder="Transporter (Own Fleet)"
+                  selected={selectedTransporter?.transportName}
+                  iconName="mdi:truck"
+                  iconNameSelected="mdi:truck-outline"
+                />
                 <TextField
                   select
                   fullWidth
@@ -397,34 +426,24 @@ export function DeploymentListView() {
               </Stack>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  select
-                  fullWidth
-                  required
-                  label="Primary Vehicle"
-                  value={form.primaryVehicleId}
-                  onChange={(e) => setForm((prev) => ({ ...prev, primaryVehicleId: e.target.value }))}
-                >
-                  {vehicles.map((v) => (
-                    <MenuItem key={v._id} value={v._id}>
-                      {v.vehicleNo} ({v.vehicleType})
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  fullWidth
-                  label="Driver"
-                  value={form.driverId}
-                  onChange={(e) => setForm((prev) => ({ ...prev, driverId: e.target.value }))}
-                >
-                  <MenuItem value="">Unassigned</MenuItem>
-                  {drivers.map((d) => (
-                    <MenuItem key={d._id} value={d._id}>
-                      {d.driverName}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                <DialogSelectButton
+                  onClick={vehicleDialog.onTrue}
+                  placeholder="Select Primary Vehicle *"
+                  selected={
+                    selectedVehicle
+                      ? `${selectedVehicle.vehicleNo} (${selectedVehicle.vehicleType})`
+                      : ''
+                  }
+                  iconName="mdi:car"
+                  iconNameSelected="mdi:truck-check"
+                />
+                <DialogSelectButton
+                  onClick={driverDialog.onTrue}
+                  placeholder="Driver (Optional)"
+                  selected={selectedDriver?.driverName}
+                  iconName="solar:user"
+                  iconNameSelected="solar:user-bold"
+                />
               </Stack>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -519,34 +538,24 @@ export function DeploymentListView() {
           <DialogTitle>Replace Vehicle — {replaceTarget?.deploymentCode}</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              <TextField
-                select
-                required
-                label="Replacement Vehicle"
-                value={replaceForm.newVehicleId}
-                onChange={(e) =>
-                  setReplaceForm((prev) => ({ ...prev, newVehicleId: e.target.value }))
+              <DialogSelectButton
+                onClick={replaceVehicleDialog.onTrue}
+                placeholder="Select Replacement Vehicle *"
+                selected={
+                  selectedReplaceVehicle
+                    ? `${selectedReplaceVehicle.vehicleNo} (${selectedReplaceVehicle.vehicleType})`
+                    : ''
                 }
-              >
-                {vehicles.map((v) => (
-                  <MenuItem key={v._id} value={v._id}>
-                    {v.vehicleNo} ({v.vehicleType})
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                label="Driver"
-                value={replaceForm.driverId}
-                onChange={(e) => setReplaceForm((prev) => ({ ...prev, driverId: e.target.value }))}
-              >
-                <MenuItem value="">Keep existing</MenuItem>
-                {drivers.map((d) => (
-                  <MenuItem key={d._id} value={d._id}>
-                    {d.driverName}
-                  </MenuItem>
-                ))}
-              </TextField>
+                iconName="mdi:car"
+                iconNameSelected="mdi:truck-check"
+              />
+              <DialogSelectButton
+                onClick={replaceDriverDialog.onTrue}
+                placeholder="Driver (Keep existing)"
+                selected={selectedReplaceDriver?.driverName}
+                iconName="solar:user"
+                iconNameSelected="solar:user-bold"
+              />
               <DatePicker
                 label="Effective Date"
                 format={formatStr.split.date}
@@ -577,6 +586,73 @@ export function DeploymentListView() {
           </DialogActions>
         </Box>
       </Dialog>
+      <CustomerSelectDialog
+        open={customerDialog.value}
+        onClose={customerDialog.onFalse}
+        selectedCustomer={selectedCustomer}
+        onCustomerChange={(customer) => {
+          setSelectedCustomer(customer);
+          setForm((prev) => ({
+            ...prev,
+            customerId: customer?._id || '',
+            customerContractId: '',
+          }));
+        }}
+      />
+
+      <TransporterSelectDialog
+        open={transporterDialog.value}
+        onClose={transporterDialog.onFalse}
+        selectedTransporter={selectedTransporter}
+        onTransporterChange={(transporter) => {
+          setSelectedTransporter(transporter);
+          setForm((prev) => ({
+            ...prev,
+            transporterId: transporter?._id || '',
+            transporterContractId: '',
+          }));
+        }}
+      />
+
+      <VehicleSelectDialog
+        open={vehicleDialog.value}
+        onClose={vehicleDialog.onFalse}
+        selectedVehicle={selectedVehicle}
+        onVehicleChange={(vehicle) => {
+          setSelectedVehicle(vehicle);
+          setForm((prev) => ({ ...prev, primaryVehicleId: vehicle?._id || '' }));
+        }}
+      />
+
+      <VehicleSelectDialog
+        open={replaceVehicleDialog.value}
+        onClose={replaceVehicleDialog.onFalse}
+        selectedVehicle={selectedReplaceVehicle}
+        onVehicleChange={(vehicle) => {
+          setSelectedReplaceVehicle(vehicle);
+          setReplaceForm((prev) => ({ ...prev, newVehicleId: vehicle?._id || '' }));
+        }}
+      />
+
+      <DriverSelectDialog
+        open={driverDialog.value}
+        onClose={driverDialog.onFalse}
+        selectedDriver={selectedDriver}
+        onDriverChange={(driver) => {
+          setSelectedDriver(driver);
+          setForm((prev) => ({ ...prev, driverId: driver?._id || '' }));
+        }}
+      />
+
+      <DriverSelectDialog
+        open={replaceDriverDialog.value}
+        onClose={replaceDriverDialog.onFalse}
+        selectedDriver={selectedReplaceDriver}
+        onDriverChange={(driver) => {
+          setSelectedReplaceDriver(driver);
+          setReplaceForm((prev) => ({ ...prev, driverId: driver?._id || '' }));
+        }}
+      />
     </DashboardContent>
   );
 }

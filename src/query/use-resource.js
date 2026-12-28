@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 
 import axios from 'src/utils/axios';
 
@@ -11,6 +11,32 @@ export const useResourceList = (key, endpoint, params = {}, options = {}) =>
     },
     ...options,
   });
+
+export const useInfiniteResourceList = (key, endpoint, params = {}, options = {}) => {
+  const rowsPerPage = params.rowsPerPage || 50;
+
+  return useInfiniteQuery({
+    queryKey: [key, 'infinite', params],
+    queryFn: async ({ pageParam = 1 }) => {
+      const { data } = await axios.get(endpoint, {
+        params: {
+          ...params,
+          page: pageParam,
+          rowsPerPage,
+        },
+      });
+      return data;
+    },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const page = Number(lastPage?.page || 1);
+      const limit = Number(lastPage?.rowsPerPage || rowsPerPage);
+      const total = Number(lastPage?.total || 0);
+      return page * limit < total ? page + 1 : undefined;
+    },
+    ...options,
+  });
+};
 
 export const useResourceItem = (key, endpoint, id, options = {}) =>
   useQuery({

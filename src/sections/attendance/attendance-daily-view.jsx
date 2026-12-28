@@ -18,6 +18,7 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -35,6 +36,13 @@ import { EmptyContent } from 'src/components/empty-content';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList } from 'src/query/use-resource';
+
+const toDayjsTime = (val) => {
+  if (!val || !String(val).includes(':')) return null;
+  const [h, m] = String(val).split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  return dayjs().hour(h).minute(m).second(0).millisecond(0);
+};
 
 const calcRowHours = (startTime, endTime, shiftHours = 12) => {
   if (!startTime || !endTime) return { dutyHours: 0, extraHours: 0 };
@@ -200,7 +208,7 @@ export function AttendanceDailyView() {
         </Stack>
 
         <TableContainer>
-          <Table sx={{ minWidth: 1180 }} size="small">
+          <Table sx={{ minWidth: 1240 }} size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Slot / Customer</TableCell>
@@ -303,23 +311,43 @@ export function AttendanceDailyView() {
                         </TextField>
                       </TableCell>
                       <TableCell>
-                        <TextField
-                          size="small"
-                          type="time"
+                        <TimePicker
+                          format="hh:mm A"
                           disabled={row.isLocked || isNonWorking}
-                          value={row.startTime}
-                          onChange={(e) => updateRow(idx, 'startTime', e.target.value)}
-                          sx={{ width: 112 }}
+                          value={toDayjsTime(row.startTime)}
+                          onChange={(newValue) =>
+                            updateRow(
+                              idx,
+                              'startTime',
+                              newValue && newValue.isValid() ? newValue.format('HH:mm') : ''
+                            )
+                          }
+                          slotProps={{
+                            textField: {
+                              size: 'small',
+                              sx: { width: 148 },
+                            },
+                          }}
                         />
                       </TableCell>
                       <TableCell>
-                        <TextField
-                          size="small"
-                          type="time"
+                        <TimePicker
+                          format="hh:mm A"
                           disabled={row.isLocked || isNonWorking}
-                          value={row.endTime}
-                          onChange={(e) => updateRow(idx, 'endTime', e.target.value)}
-                          sx={{ width: 112 }}
+                          value={toDayjsTime(row.endTime)}
+                          onChange={(newValue) =>
+                            updateRow(
+                              idx,
+                              'endTime',
+                              newValue && newValue.isValid() ? newValue.format('HH:mm') : ''
+                            )
+                          }
+                          slotProps={{
+                            textField: {
+                              size: 'small',
+                              sx: { width: 148 },
+                            },
+                          }}
                         />
                       </TableCell>
                       <TableCell>

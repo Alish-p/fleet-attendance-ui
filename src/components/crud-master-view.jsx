@@ -30,6 +30,7 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { useTable, TablePaginationCustom } from 'src/components/table';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 
@@ -48,14 +49,16 @@ export function CrudMasterView({
   toPayload,
   fromRecord,
 }) {
+  const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [values, setValues] = useState(initialValues);
 
   const { data, isLoading, isError } = useResourceList(queryKey, endpoint, {
-    search,
-    limit: 100,
+    search: search || undefined,
+    page: table.page + 1,
+    rowsPerPage: table.rowsPerPage,
   });
   const { createMutation, updateMutation, removeMutation } = useResourceMutations(
     queryKey,
@@ -63,6 +66,7 @@ export function CrudMasterView({
   );
 
   const rows = data?.results || [];
+  const totalCount = data?.total || 0;
 
   useEffect(() => {
     if (!dialogOpen) {
@@ -133,7 +137,10 @@ export function CrudMasterView({
             fullWidth
             placeholder={searchPlaceholder}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              table.onResetPage();
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -218,6 +225,14 @@ export function CrudMasterView({
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          count={totalCount}
+          page={table.page}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Card>
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>

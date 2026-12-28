@@ -21,6 +21,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { paths } from 'src/routes/paths';
 import { useRouter, useParams } from 'src/routes/hooks';
 
+import { useBoolean } from 'src/hooks/use-boolean';
+
 import { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
 
@@ -33,8 +35,13 @@ import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { DialogSelectButton } from 'src/components/dialog-select-button';
+import {
+  CustomerSelectDialog,
+  TransporterSelectDialog,
+} from 'src/components/entity-dialogs';
 
-import { useResourceItem, useResourceList, useResourceMutations } from 'src/query/use-resource';
+import { useResourceItem, useResourceMutations } from 'src/query/use-resource';
 
 const EMPTY_SLAB = {
   vehicleType: 'BOLERO',
@@ -51,13 +58,13 @@ export function ContractFormView() {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
+  const customerDialog = useBoolean();
+  const transporterDialog = useBoolean();
   const { data: existing } = useResourceItem('contracts', endpoints.contracts, id);
-  const { data: customersData } = useResourceList('customers', endpoints.customers, { limit: 200 });
-  const { data: transportersData } = useResourceList('transporters', endpoints.transporters, {
-    limit: 200,
-  });
   const { createMutation, updateMutation } = useResourceMutations('contracts', endpoints.contracts);
 
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [selectedTransporter, setSelectedTransporter] = useState(null);
   const [form, setForm] = useState({
     partyType: 'customer',
     customerId: '',
@@ -91,10 +98,13 @@ export function ContractFormView() {
       notes: existing.notes || '',
       slabs: existing.slabs?.length ? existing.slabs : [{ ...EMPTY_SLAB }],
     });
+    if (existing.customerId && typeof existing.customerId === 'object') {
+      setSelectedCustomer(existing.customerId);
+    }
+    if (existing.transporterId && typeof existing.transporterId === 'object') {
+      setSelectedTransporter(existing.transporterId);
+    }
   }, [existing]);
-
-  const customers = customersData?.results || [];
-  const transporters = transportersData?.results || [];
 
   const updateSlab = (index, field, value) => {
     setForm((prev) => ({
@@ -127,6 +137,14 @@ export function ContractFormView() {
     e.preventDefault();
     if (!form.effectiveFrom || !form.effectiveTo) {
       toast.error('Effective date range is required');
+      return;
+    }
+    if (form.partyType === 'customer' && !form.customerId) {
+      toast.error('Please select a customer');
+      return;
+    }
+    if (form.partyType === 'transporter' && !form.transporterId) {
+      toast.error('Please select a transporter');
       return;
     }
     try {
@@ -190,37 +208,21 @@ export function ContractFormView() {
               <Grid container spacing={2}>
                 <Grid item xs={12} md={4}>
                   {form.partyType === 'customer' ? (
-                    <TextField
-                      select
-                      required
-                      fullWidth
-                      label="Customer"
-                      value={form.customerId}
-                      onChange={(e) => setForm((prev) => ({ ...prev, customerId: e.target.value }))}
-                    >
-                      {customers.map((c) => (
-                        <MenuItem key={c._id} value={c._id}>
-                          {c.customerName}
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                    <DialogSelectButton
+                      onClick={customerDialog.onTrue}
+                      placeholder="Select Customer *"
+                      selected={selectedCustomer?.customerName}
+                      iconName="solar:user"
+                      iconNameSelected="solar:user-bold"
+                    />
                   ) : (
-                    <TextField
-                      select
-                      required
-                      fullWidth
-                      label="Transporter"
-                      value={form.transporterId}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, transporterId: e.target.value }))
-                      }
-                    >
-                      {transporters.map((t) => (
-                        <MenuItem key={t._id} value={t._id}>
-                          {t.transportName}
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                    <DialogSelectButton
+                      onClick={transporterDialog.onTrue}
+                      placeholder="Select Transporter *"
+                      selected={selectedTransporter?.transportName}
+                      iconName="mdi:truck"
+                      iconNameSelected="mdi:truck-outline"
+                    />
                   )}
                 </Grid>
                 <Grid item xs={12} md={4}>
@@ -470,6 +472,25 @@ export function ContractFormView() {
           </Stack>
         </Stack>
       </Box>
+      <CustomerSelectDialog
+        open={customerDialog.value}
+        onClose={customerDialog.onFalse}
+        selectedCustomer={selectedCustomer}
+        onCustomerChange={(customer) => {
+          setSelectedCustomer(customer);
+          setForm((prev) => ({ ...prev, customerId: customer?._id || '' }));
+        }}
+      />
+
+      <TransporterSelectDialog
+        open={transporterDialog.value}
+        onClose={transporterDialog.onFalse}
+        selectedTransporter={selectedTransporter}
+        onTransporterChange={(transporter) => {
+          setSelectedTransporter(transporter);
+          setForm((prev) => ({ ...prev, transporterId: transporter?._id || '' }));
+        }}
+      />
     </DashboardContent>
   );
 }

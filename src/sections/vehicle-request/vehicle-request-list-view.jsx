@@ -27,6 +27,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
+import { useBoolean } from 'src/hooks/use-boolean';
+
 import { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
 
@@ -37,8 +39,11 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { CustomerSelectDialog } from 'src/components/entity-dialogs';
+import { DialogSelectButton } from 'src/components/dialog-select-button';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { useTable, TablePaginationCustom } from 'src/components/table';
 
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 
@@ -65,11 +70,16 @@ const EMPTY_FORM = {
 
 export function VehicleRequestListView() {
   const router = useRouter();
+  const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
+  const customerDialog = useBoolean();
   const [open, setOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const { data, isLoading } = useResourceList('requests', endpoints.requests, { limit: 100 });
-  const { data: customersData } = useResourceList('customers', endpoints.customers, { limit: 200 });
+  const { data, isLoading } = useResourceList('requests', endpoints.requests, {
+    page: table.page + 1,
+    rowsPerPage: table.rowsPerPage,
+  });
   const { data: contractsData } = useResourceList('contracts', endpoints.contracts, {
     partyType: 'customer',
     status: 'active',
@@ -78,7 +88,7 @@ export function VehicleRequestListView() {
   const { createMutation } = useResourceMutations('requests', endpoints.requests);
 
   const rows = data?.results || [];
-  const customers = customersData?.results || [];
+  const totalCount = data?.total || 0;
   const customerContracts = useMemo(
     () =>
       (contractsData?.results || []).filter(
@@ -89,6 +99,10 @@ export function VehicleRequestListView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.customerId) {
+      toast.error('Please select a customer');
+      return;
+    }
     try {
       await createMutation.mutateAsync({
         ...form,
@@ -99,6 +113,7 @@ export function VehicleRequestListView() {
       });
       toast.success('Client request created');
       setOpen(false);
+      setSelectedCustomer(null);
       setForm(EMPTY_FORM);
     } catch (err) {
       toast.error(err?.message || 'Failed to create request');
@@ -209,6 +224,14 @@ export function VehicleRequestListView() {
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          count={totalCount}
+          page={table.page}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Card>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
@@ -216,25 +239,13 @@ export function VehicleRequestListView() {
           <DialogTitle>New Client Request</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={2.5} sx={{ pt: 1 }}>
-              <TextField
-                select
-                required
-                label="Customer"
-                value={form.customerId}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    customerId: e.target.value,
-                    customerContractId: '',
-                  }))
-                }
-              >
-                {customers.map((c) => (
-                  <MenuItem key={c._id} value={c._id}>
-                    {c.customerName}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <DialogSelectButton
+                onClick={customerDialog.onTrue}
+                placeholder="Select Customer *"
+                selected={selectedCustomer?.customerName}
+                iconName="solar:user"
+                iconNameSelected="solar:user-bold"
+              />
               <TextField
                 select
                 label="Customer Contract (Optional)"
@@ -333,6 +344,19 @@ export function VehicleRequestListView() {
           </DialogActions>
         </Box>
       </Dialog>
+      <CustomerSelectDialog
+        open={customerDialog.value}
+        onClose={customerDialog.onFalse}
+        selectedCustomer={selectedCustomer}
+        onCustomerChange={(customer) => {
+          setSelectedCustomer(customer);
+          setForm((prev) => ({
+            ...prev,
+            customerId: customer?._id || '',
+            customerContractId: '',
+          }));
+        }}
+      />
     </DashboardContent>
   );
 }

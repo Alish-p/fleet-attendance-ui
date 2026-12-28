@@ -26,19 +26,25 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { RowActionsMenu } from 'src/components/table/row-actions-menu';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { useTable, TablePaginationCustom } from 'src/components/table';
 
 import { useResourceList } from 'src/query/use-resource';
 
 export function BillingListView({ mode = 'customer' }) {
   const router = useRouter();
+  const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const isVendor = mode === 'transporter';
   const { data, isLoading } = useResourceList(
     isVendor ? 'transporterPayments' : 'invoices',
     isVendor ? endpoints.transporterPayments : endpoints.invoices,
-    { limit: 100 }
+    {
+      page: table.page + 1,
+      rowsPerPage: table.rowsPerPage,
+    }
   );
 
   const rows = data?.results || [];
+  const totalCount = data?.total || 0;
 
   return (
     <DashboardContent>
@@ -153,6 +159,14 @@ export function BillingListView({ mode = 'customer' }) {
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          count={totalCount}
+          page={table.page}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Card>
     </DashboardContent>
   );
