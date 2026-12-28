@@ -6,6 +6,7 @@ import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -16,6 +17,7 @@ import { RouterLink } from 'src/routes/components';
 
 import axios, { endpoints } from 'src/utils/axios';
 
+import { STATES } from 'src/constants/states';
 import { useAuthContext } from 'src/auth/hooks';
 import { setSession } from 'src/auth/context/jwt/utils';
 
@@ -97,7 +99,23 @@ export function SignUpView() {
         <TextField required label="Address Line 1" value={form.line1} onChange={handleChange('line1')} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField fullWidth required label="City" value={form.city} onChange={handleChange('city')} />
-          <TextField fullWidth required label="State" value={form.state} onChange={handleChange('state')} />
+          <TextField
+            select
+            fullWidth
+            required
+            label="State"
+            value={form.state}
+            onChange={handleChange('state')}
+            SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
+          >
+            <MenuItem value="">None</MenuItem>
+            <Divider sx={{ borderStyle: 'dashed' }} />
+            {STATES.map((state) => (
+              <MenuItem key={state.value} value={state.value}>
+                {state.label}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField fullWidth required label="Pincode" value={form.pincode} onChange={handleChange('pincode')} />
         </Stack>
         <TextField label="GST Number (Optional)" value={form.gstNumber} onChange={handleChange('gstNumber')} />

@@ -57,6 +57,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useResourceList } from 'src/query/use-resource';
 import {
   TAX_RATE_META,
+  getTaxTypeColor,
+  formatTaxTypeLabel,
   CUSTOMER_TAX_OPTIONS,
   TRANSPORTER_TAX_OPTIONS,
 } from 'src/constants/billing';
@@ -85,14 +87,6 @@ const StyledTableRow = styled(TableRow)(({ theme }) => ({
 const StyledTableCell = styled(TableCell)(() => ({
   fontWeight: 'bold',
 }));
-
-const getTaxColor = (taxType) => {
-  if (taxType === 'EXEMPT_0') return 'default';
-  if (String(taxType).startsWith('RCM_')) return 'warning';
-  return 'success';
-};
-
-const getTaxLabel = (taxType) => TAX_RATE_META[taxType]?.label || 'Exempt';
 
 const formatSlabOption = (slab) =>
   `${slab.vehicleType} • ${slab.contractHours}h • ${slab.monthlyKm} km (${fCurrency(slab.baseRate)})`;
@@ -655,8 +649,8 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       Tax Type:
                     </Typography>
-                    <Label variant="soft" color={getTaxColor(taxType)}>
-                      {getTaxLabel(taxType)}
+                    <Label variant="soft" color={getTaxTypeColor(taxType)}>
+                      {formatTaxTypeLabel(taxType)}
                     </Label>
                     <Tooltip title="Edit Tax Type">
                       <IconButton
@@ -1387,14 +1381,14 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
               value={tempTaxType}
               onChange={(e) => setTempTaxType(e.target.value)}
               renderValue={(selected) => (
-                <Label variant="soft" color={getTaxColor(selected)}>
-                  {getTaxLabel(selected)}
+                <Label variant="soft" color={getTaxTypeColor(selected)}>
+                  {formatTaxTypeLabel(selected)}
                 </Label>
               )}
             >
               {(isVendor ? TRANSPORTER_TAX_OPTIONS : CUSTOMER_TAX_OPTIONS).map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
-                  <Label variant="soft" color={getTaxColor(opt.value)}>
+                  <Label variant="soft" color={opt.color}>
                     {opt.label}
                   </Label>
                 </MenuItem>

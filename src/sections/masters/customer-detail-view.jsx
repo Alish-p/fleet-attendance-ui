@@ -27,7 +27,7 @@ import { useUrlTabs } from 'src/hooks/use-tabs';
 
 import { endpoints } from 'src/utils/axios';
 
-import { formatINR } from 'src/constants/billing';
+import { formatINR, getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useResourceItem, useResourceList } from 'src/query/use-resource';
 
@@ -245,7 +245,11 @@ export function CustomerDetailView() {
                 <DetailInfoRow
                   icon="solar:shield-check-bold"
                   label="Tax Type"
-                  value={<Label variant="soft">{customer.taxType}</Label>}
+                  value={
+                    <Label variant="soft" color={getTaxTypeColor(customer.taxType)}>
+                      {formatTaxTypeLabel(customer.taxType)}
+                    </Label>
+                  }
                 />
                 <DetailInfoRow icon="mdi:card-account-details" label="GST No" value={customer.GSTNo} />
                 <DetailInfoRow icon="mdi:card-bulleted" label="PAN No" value={customer.PANNo} />

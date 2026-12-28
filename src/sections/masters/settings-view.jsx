@@ -10,6 +10,7 @@ import TextField from '@mui/material/TextField';
 import CardHeader from '@mui/material/CardHeader';
 import LoadingButton from '@mui/lab/LoadingButton';
 
+import { STATES } from 'src/constants/states';
 import {
   SHIFT_OPTIONS,
   BILLING_BASIS_OPTIONS,
@@ -20,6 +21,7 @@ import {
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
+import { Label } from 'src/components/label';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useTenant, useUpdateTenant } from 'src/query/use-tenant';
@@ -148,7 +150,25 @@ export function SettingsView() {
               <TextField fullWidth label="City" value={form.city} onChange={setField('city')} />
             </Grid>
             <Grid item xs={12} md={4}>
-              <TextField fullWidth label="State" value={form.state} onChange={setField('state')} />
+              <TextField
+                select
+                fullWidth
+                label="State"
+                value={form.state}
+                onChange={setField('state')}
+                SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
+              >
+                <MenuItem value="">None</MenuItem>
+                <Divider sx={{ borderStyle: 'dashed' }} />
+                {STATES.map((state) => (
+                  <MenuItem key={state.value} value={state.value}>
+                    {state.label}
+                  </MenuItem>
+                ))}
+                {form.state && !STATES.some((s) => s.value === form.state) && (
+                  <MenuItem value={form.state}>{form.state}</MenuItem>
+                )}
+              </TextField>
             </Grid>
             <Grid item xs={12} md={4}>
               <TextField fullWidth label="Pincode" value={form.pincode} onChange={setField('pincode')} />
@@ -202,7 +222,11 @@ export function SettingsView() {
             <Grid item xs={12} md={4}>
               <TextField select fullWidth label="Default Customer Tax" value={form.invoiceTaxType} onChange={setField('invoiceTaxType')}>
                 {CUSTOMER_TAX_OPTIONS.map((o) => (
-                  <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+                  <MenuItem key={o.value} value={o.value}>
+                    <Label variant="soft" color={o.color}>
+                      {o.label}
+                    </Label>
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -215,7 +239,11 @@ export function SettingsView() {
             <Grid item xs={12} md={6}>
               <TextField select fullWidth label="Default Transporter Tax" value={form.transporterTaxType} onChange={setField('transporterTaxType')}>
                 {TRANSPORTER_TAX_OPTIONS.map((o) => (
-                  <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+                  <MenuItem key={o.value} value={o.value}>
+                    <Label variant="soft" color={o.color}>
+                      {o.label}
+                    </Label>
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>

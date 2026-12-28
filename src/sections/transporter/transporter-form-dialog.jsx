@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Switch from '@mui/material/Switch';
+import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -16,8 +17,11 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { endpoints } from 'src/utils/axios';
 
+import { STATES } from 'src/constants/states';
 import { useResourceMutations } from 'src/query/use-resource';
 import { TRANSPORTER_TAX_OPTIONS } from 'src/constants/billing';
+
+import { Label } from 'src/components/label';
 
 // ----------------------------------------------------------------------
 
@@ -110,12 +114,25 @@ export function TransporterFormDialog({ open, onClose, record = null }) {
                 onChange={(e) => setField('city', e.target.value)}
               />
               <TextField
+                select
                 fullWidth
                 required
                 label="State"
                 value={values.state}
                 onChange={(e) => setField('state', e.target.value)}
-              />
+                SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
+              >
+                <MenuItem value="">None</MenuItem>
+                <Divider sx={{ borderStyle: 'dashed' }} />
+                {STATES.map((state) => (
+                  <MenuItem key={state.value} value={state.value}>
+                    {state.label}
+                  </MenuItem>
+                ))}
+                {values.state && !STATES.some((s) => s.value === values.state) && (
+                  <MenuItem value={values.state}>{values.state}</MenuItem>
+                )}
+              </TextField>
             </Stack>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
@@ -141,7 +158,9 @@ export function TransporterFormDialog({ open, onClose, record = null }) {
               >
                 {TRANSPORTER_TAX_OPTIONS.map((opt) => (
                   <MenuItem key={opt.value} value={opt.value}>
-                    {opt.label}
+                    <Label variant="soft" color={opt.color}>
+                      {opt.label}
+                    </Label>
                   </MenuItem>
                 ))}
               </TextField>

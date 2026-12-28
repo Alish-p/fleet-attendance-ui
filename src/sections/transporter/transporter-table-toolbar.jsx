@@ -7,6 +7,7 @@ import FormControl from '@mui/material/FormControl';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { STATES } from 'src/constants/states';
 import { TRANSPORTER_TAX_OPTIONS } from 'src/constants/billing';
 
 import { Label } from 'src/components/label';
@@ -37,20 +38,23 @@ export function TransporterTableToolbar({ filters, onFilters }) {
         }}
       />
 
-      <TextField
-        size="small"
-        value={filters.state}
-        onChange={(e) => onFilters('state', e.target.value)}
-        placeholder="State..."
-        sx={{ width: { xs: 1, md: 180 }, flexShrink: 0 }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Iconify icon="solar:map-point-bold" sx={{ color: 'text.disabled' }} />
-            </InputAdornment>
-          ),
-        }}
-      />
+      <FormControl size="small" sx={{ flexShrink: 0, width: { xs: 1, md: 180 } }}>
+        <InputLabel id="transporter-state-filter-label">State</InputLabel>
+        <Select
+          labelId="transporter-state-filter-label"
+          value={filters.state}
+          onChange={(e) => onFilters('state', e.target.value)}
+          input={<OutlinedInput label="State" />}
+          MenuProps={{ PaperProps: { sx: { maxHeight: 280 } } }}
+        >
+          <MenuItem value="">All</MenuItem>
+          {STATES.map((state) => (
+            <MenuItem key={state.value} value={state.value}>
+              {state.label}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
 
       <FormControl size="small" sx={{ flexShrink: 0, width: { xs: 1, md: 180 } }}>
         <InputLabel id="transporter-tax-filter-label">Tax Type</InputLabel>
@@ -63,7 +67,9 @@ export function TransporterTableToolbar({ filters, onFilters }) {
           <MenuItem value="">All</MenuItem>
           {TRANSPORTER_TAX_OPTIONS.map((option) => (
             <MenuItem key={option.value} value={option.value}>
-              <Label variant="soft">{option.label}</Label>
+              <Label variant="soft" color={option.color}>
+                {option.label}
+              </Label>
             </MenuItem>
           ))}
         </Select>

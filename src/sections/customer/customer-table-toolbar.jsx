@@ -63,7 +63,9 @@ export function CustomerTableToolbar({ filters, onFilters }) {
           <MenuItem value="">All</MenuItem>
           {CUSTOMER_TAX_OPTIONS.map((option) => (
             <MenuItem key={option.value} value={option.value}>
-              <Label variant="soft">{option.label}</Label>
+              <Label variant="soft" color={option.color}>
+                {option.label}
+              </Label>
             </MenuItem>
           ))}
         </Select>

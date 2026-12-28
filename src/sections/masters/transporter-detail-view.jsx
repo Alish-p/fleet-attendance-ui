@@ -27,7 +27,7 @@ import { useUrlTabs } from 'src/hooks/use-tabs';
 
 import { endpoints } from 'src/utils/axios';
 
-import { formatINR } from 'src/constants/billing';
+import { formatINR, getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useResourceItem, useResourceList } from 'src/query/use-resource';
 
@@ -247,7 +247,11 @@ export function TransporterDetailView() {
                 <DetailInfoRow
                   icon="solar:shield-check-bold"
                   label="Tax Type"
-                  value={<Label variant="soft">{transporter.taxType}</Label>}
+                  value={
+                    <Label variant="soft" color={getTaxTypeColor(transporter.taxType)}>
+                      {formatTaxTypeLabel(transporter.taxType)}
+                    </Label>
+                  }
                 />
                 <DetailInfoRow icon="mdi:percent" label="TDS %" value={`${transporter.tdsPercentage ?? 0}%`} />
                 <DetailInfoRow icon="mdi:cash" label="POD Charges" value={formatINR(transporter.podCharges)} />

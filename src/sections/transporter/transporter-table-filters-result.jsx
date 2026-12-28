@@ -1,12 +1,10 @@
 import Chip from '@mui/material/Chip';
 
-import { TRANSPORTER_TAX_OPTIONS } from 'src/constants/billing';
+import { getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
 
 import { chipProps, FiltersBlock, FiltersResult } from 'src/components/filters-result';
 
 // ----------------------------------------------------------------------
-
-const getTaxLabel = (val) => TRANSPORTER_TAX_OPTIONS.find((o) => o.value === val)?.label || val;
 
 export function TransporterTableFiltersResult({
   filters,
@@ -36,7 +34,8 @@ export function TransporterTableFiltersResult({
       <FiltersBlock label="Tax Type:" isShow={Boolean(filters.taxType)}>
         <Chip
           {...chipProps}
-          label={getTaxLabel(filters.taxType)}
+          color={getTaxTypeColor(filters.taxType)}
+          label={formatTaxTypeLabel(filters.taxType)}
           onDelete={() => onFilters('taxType', '')}
         />
       </FiltersBlock>

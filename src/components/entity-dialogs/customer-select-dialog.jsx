@@ -5,6 +5,8 @@ import Typography from '@mui/material/Typography';
 
 import { endpoints } from 'src/utils/axios';
 
+import { getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
+
 import { Label } from 'src/components/label';
 
 import { ResourceSelectDialog } from './resource-select-dialog';
@@ -41,8 +43,8 @@ export function CustomerSelectDialog({
               {customer.customerName}
             </Typography>
             {customer.taxType && (
-              <Label variant="soft" color="info">
-                {customer.taxType}
+              <Label variant="soft" color={getTaxTypeColor(customer.taxType)}>
+                {formatTaxTypeLabel(customer.taxType)}
               </Label>
             )}
           </Stack>

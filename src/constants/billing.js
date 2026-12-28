@@ -12,18 +12,18 @@ export const ATTENDANCE_STATUS_MAP = Object.fromEntries(
 );
 
 export const CUSTOMER_TAX_OPTIONS = [
-  { value: 'EXEMPT_0', label: 'Exempt' },
-  { value: 'RCM_5', label: 'RCM - 5%' },
-  { value: 'FCM_5', label: 'FCM - 5%' },
-  { value: 'FCM_18', label: 'FCM - 18%' },
+  { value: 'EXEMPT_0', label: 'Exempt', color: 'default' },
+  { value: 'RCM_5', label: 'RCM - 5%', color: 'info' },
+  { value: 'FCM_5', label: 'FCM - 5%', color: 'success' },
+  { value: 'FCM_18', label: 'FCM - 18%', color: 'success' },
 ];
 
 export const TRANSPORTER_TAX_OPTIONS = [
-  { value: 'EXEMPT_0', label: 'Exempt' },
-  { value: 'RCM_5', label: 'RCM - 5%' },
-  { value: 'RCM_18', label: 'RCM - 18%' },
-  { value: 'FCM_5', label: 'FCM - 5%' },
-  { value: 'FCM_18', label: 'FCM - 18%' },
+  { value: 'EXEMPT_0', label: 'Exempt', color: 'default' },
+  { value: 'RCM_5', label: 'RCM - 5%', color: 'info' },
+  { value: 'RCM_18', label: 'RCM - 18%', color: 'info' },
+  { value: 'FCM_5', label: 'FCM - 5%', color: 'success' },
+  { value: 'FCM_18', label: 'FCM - 18%', color: 'success' },
 ];
 
 export const ADVANCE_TYPES = [
@@ -59,12 +59,16 @@ export const EXTRA_HOUR_BASIS_OPTIONS = [
 ];
 
 export const TAX_RATE_META = {
-  EXEMPT_0: { label: 'Exempt', mechanism: 'exempt', rate: 0 },
-  RCM_5: { label: 'RCM - 5%', mechanism: 'rcm', rate: 5 },
-  RCM_18: { label: 'RCM - 18%', mechanism: 'rcm', rate: 18 },
-  FCM_5: { label: 'FCM - 5%', mechanism: 'fcm', rate: 5 },
-  FCM_18: { label: 'FCM - 18%', mechanism: 'fcm', rate: 18 },
+  EXEMPT_0: { label: 'Exempt', color: 'default', mechanism: 'exempt', rate: 0 },
+  RCM_5: { label: 'RCM - 5%', color: 'info', mechanism: 'rcm', rate: 5 },
+  RCM_18: { label: 'RCM - 18%', color: 'info', mechanism: 'rcm', rate: 18 },
+  FCM_5: { label: 'FCM - 5%', color: 'success', mechanism: 'fcm', rate: 5 },
+  FCM_18: { label: 'FCM - 18%', color: 'success', mechanism: 'fcm', rate: 18 },
 };
+
+export const getTaxTypeColor = (taxType) => TAX_RATE_META[taxType]?.color || 'default';
+
+export const formatTaxTypeLabel = (taxType) => TAX_RATE_META[taxType]?.label || taxType || '-';
 
 export const formatINR = (val) =>
   new Intl.NumberFormat('en-IN', {

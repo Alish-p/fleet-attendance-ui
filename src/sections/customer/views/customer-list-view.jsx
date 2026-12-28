@@ -25,6 +25,7 @@ import { endpoints } from 'src/utils/axios';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useResourceList, useResourceMutations } from 'src/query/use-resource';
+import { getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -196,7 +197,9 @@ export function CustomerListView() {
                     <TableCell>{row.GSTNo || '-'}</TableCell>
                     <TableCell>{row.invoicePrefix || '-'}</TableCell>
                     <TableCell>
-                      <Label variant="soft">{row.taxType}</Label>
+                      <Label variant="soft" color={getTaxTypeColor(row.taxType)}>
+                        {formatTaxTypeLabel(row.taxType)}
+                      </Label>
                     </TableCell>
                     <TableCell>
                       <Label color={row.isActive ? 'success' : 'default'}>

@@ -27,7 +27,12 @@ import { RouterLink } from 'src/routes/components';
 
 import axios, { endpoints } from 'src/utils/axios';
 
-import { formatINR, ATTENDANCE_STATUS_MAP } from 'src/constants/billing';
+import {
+  formatINR,
+  getTaxTypeColor,
+  formatTaxTypeLabel,
+  ATTENDANCE_STATUS_MAP,
+} from 'src/constants/billing';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -161,7 +166,9 @@ export function BillingDetailsView({ mode = 'customer' }) {
               <Label color="info" variant="soft">
                 Monthly Slab
               </Label>
-              <Label variant="soft">{doc.taxType}</Label>
+              <Label variant="soft" color={getTaxTypeColor(doc.taxType)}>
+                {formatTaxTypeLabel(doc.taxType)}
+              </Label>
               <Label color={status === 'Cancelled' || status === 'cancelled' ? 'error' : 'success'}>
                 {status}
               </Label>
