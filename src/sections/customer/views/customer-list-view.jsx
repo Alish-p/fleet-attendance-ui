@@ -149,7 +149,6 @@ export function CustomerListView() {
                 <TableCell>City</TableCell>
                 <TableCell>State</TableCell>
                 <TableCell>GST No</TableCell>
-                <TableCell>Invoice Prefix</TableCell>
                 <TableCell>Tax</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right" sx={{ width: 56 }} />
@@ -158,21 +157,21 @@ export function CustomerListView() {
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} />
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && isError && (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
                     <Typography color="error">Failed to load customers.</Typography>
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && !isError && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8}>
+                  <TableCell colSpan={7}>
                     <EmptyContent title="No customers found" sx={{ py: 4 }} />
                   </TableCell>
                 </TableRow>
@@ -195,7 +194,6 @@ export function CustomerListView() {
                     <TableCell>{row.city || '-'}</TableCell>
                     <TableCell>{row.state || '-'}</TableCell>
                     <TableCell>{row.GSTNo || '-'}</TableCell>
-                    <TableCell>{row.invoicePrefix || '-'}</TableCell>
                     <TableCell>
                       <Label variant="soft" color={getTaxTypeColor(row.taxType)}>
                         {formatTaxTypeLabel(row.taxType)}

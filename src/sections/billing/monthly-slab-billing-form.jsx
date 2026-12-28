@@ -41,12 +41,7 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import axios, { endpoints } from 'src/utils/axios';
 import { fNumber, fCurrency } from 'src/utils/format-number';
 import { getTenantLogoUrl } from 'src/utils/tenant-branding';
-import {
-  fDate,
-  formatStr,
-  fDateRangeShortLabel,
-  getCurrentFiscalYearShort,
-} from 'src/utils/format-time';
+import { fDate, formatStr, fDateRangeShortLabel } from 'src/utils/format-time';
 import {
   selectBestSlabClient,
   computeSlabLineClient,
@@ -452,13 +447,7 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
   const partyGst = isVendor ? selectedParty?.gstNo : selectedParty?.GSTNo;
   const partyName = isVendor ? selectedParty?.transportName : selectedParty?.customerName;
 
-  const nextDocNumber = useMemo(() => {
-    if (isVendor) return 'TPR - XXX';
-    if (!selectedParty) return 'INV - XXX';
-    const fy = getCurrentFiscalYearShort();
-    const serial = selectedParty.currentInvoiceSerialNumber || 1;
-    return `${selectedParty.invoicePrefix || 'INV'}/${fy}/${serial}${selectedParty.invoiceSuffix || ''}`;
-  }, [isVendor, selectedParty]);
+  const nextDocNumber = isVendor ? 'TPR - XXX' : 'INV - XXX';
 
   const advanceTooltip = pendingAdvances
     .map(

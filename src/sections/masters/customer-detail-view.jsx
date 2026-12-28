@@ -253,13 +253,6 @@ export function CustomerDetailView() {
                 />
                 <DetailInfoRow icon="mdi:card-account-details" label="GST No" value={customer.GSTNo} />
                 <DetailInfoRow icon="mdi:card-bulleted" label="PAN No" value={customer.PANNo} />
-                <DetailInfoRow icon="mdi:format-text" label="Invoice Prefix" value={customer.invoicePrefix} />
-                <DetailInfoRow icon="mdi:format-text" label="Invoice Suffix" value={customer.invoiceSuffix} />
-                <DetailInfoRow
-                  icon="mdi:counter"
-                  label="Next Serial No"
-                  value={customer.currentInvoiceSerialNumber}
-                />
                 <DetailInfoRow
                   icon="mdi:calendar-clock"
                   label="Due In Days"

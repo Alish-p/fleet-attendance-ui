@@ -35,8 +35,6 @@ const INITIAL_VALUES = {
   GSTNo: '',
   PANNo: '',
   taxType: 'FCM_18',
-  invoicePrefix: '',
-  invoiceSuffix: '',
   invoiceDueInDays: 10,
   isActive: true,
 };
@@ -167,21 +165,6 @@ export function CustomerFormDialog({ open, onClose, record = null }) {
                 onChange={(e) =>
                   setField('invoiceDueInDays', e.target.value === '' ? '' : Number(e.target.value))
                 }
-              />
-            </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                fullWidth
-                required
-                label="Invoice Prefix (e.g. SWI/26-27/)"
-                value={values.invoicePrefix}
-                onChange={(e) => setField('invoicePrefix', e.target.value)}
-              />
-              <TextField
-                fullWidth
-                label="Invoice Suffix (Optional)"
-                value={values.invoiceSuffix}
-                onChange={(e) => setField('invoiceSuffix', e.target.value)}
               />
             </Stack>
             <FormControlLabel
