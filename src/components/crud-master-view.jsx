@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
 import Box from '@mui/material/Box';
@@ -46,6 +46,9 @@ export function CrudMasterView({
   fields,
   initialValues,
   searchPlaceholder = 'Search...',
+  extraParams,
+  renderTabs,
+  renderToolbarExtra,
   toPayload,
   fromRecord,
 }) {
@@ -55,10 +58,21 @@ export function CrudMasterView({
   const [editingId, setEditingId] = useState(null);
   const [values, setValues] = useState(initialValues);
 
+  const extraParamsKey = JSON.stringify(extraParams || {});
+  const prevExtraParamsKeyRef = useRef(extraParamsKey);
+  useEffect(() => {
+    if (prevExtraParamsKeyRef.current !== extraParamsKey) {
+      prevExtraParamsKeyRef.current = extraParamsKey;
+      table.onResetPage();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extraParamsKey]);
+
   const { data, isLoading, isError } = useResourceList(queryKey, endpoint, {
     search: search || undefined,
     page: table.page + 1,
     rowsPerPage: table.rowsPerPage,
+    ...extraParams,
   });
   const { createMutation, updateMutation, removeMutation } = useResourceMutations(
     queryKey,
@@ -131,7 +145,14 @@ export function CrudMasterView({
       />
 
       <Card>
-        <Stack sx={{ p: 2 }} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        {renderTabs?.({ data, isLoading, onResetPage: table.onResetPage })}
+
+        <Stack
+          sx={{ p: 2 }}
+          direction={{ xs: 'column', sm: 'row' }}
+          alignItems={{ sm: 'center' }}
+          spacing={2}
+        >
           <TextField
             size="small"
             fullWidth
@@ -149,6 +170,7 @@ export function CrudMasterView({
               ),
             }}
           />
+          {renderToolbarExtra?.({ onResetPage: table.onResetPage })}
         </Stack>
 
         <TableContainer>
