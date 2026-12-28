@@ -1,0 +1,327 @@
+import dayjs from 'dayjs';
+import { useState, useMemo } from 'react';
+import { toast } from 'sonner';
+
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import MenuItem from '@mui/material/MenuItem';
+import TableRow from '@mui/material/TableRow';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import DialogTitle from '@mui/material/DialogTitle';
+import LoadingButton from '@mui/lab/LoadingButton';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import LinearProgress from '@mui/material/LinearProgress';
+import TableContainer from '@mui/material/TableContainer';
+import CircularProgress from '@mui/material/CircularProgress';
+
+import { paths } from 'src/routes/paths';
+import { useRouter } from 'src/routes/hooks';
+
+import { endpoints } from 'src/utils/axios';
+
+import { SHIFT_OPTIONS, VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
+
+import { DashboardContent } from 'src/layouts/dashboard';
+
+import { Label } from 'src/components/label';
+import { Iconify } from 'src/components/iconify';
+import { EmptyContent } from 'src/components/empty-content';
+import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+
+import { useResourceList, useResourceMutations } from 'src/query/use-resource';
+
+const STATUS_COLORS = {
+  open: 'warning',
+  partially_fulfilled: 'info',
+  fulfilled: 'success',
+  closed: 'default',
+  cancelled: 'error',
+};
+
+const EMPTY_FORM = {
+  customerId: '',
+  customerContractId: '',
+  city: '',
+  hub: '',
+  vehicleType: 'BOLERO',
+  shiftHours: 12,
+  monthlyDays: 30,
+  quantity: 1,
+  startDate: dayjs().format('YYYY-MM-DD'),
+  notes: '',
+};
+
+export function VehicleRequestListView() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const { data, isLoading } = useResourceList('requests', endpoints.requests, { limit: 100 });
+  const { data: customersData } = useResourceList('customers', endpoints.customers, { limit: 200 });
+  const { data: contractsData } = useResourceList('contracts', endpoints.contracts, {
+    partyType: 'customer',
+    status: 'active',
+    limit: 200,
+  });
+  const { createMutation } = useResourceMutations('requests', endpoints.requests);
+
+  const rows = data?.results || [];
+  const customers = customersData?.results || [];
+  const customerContracts = useMemo(
+    () =>
+      (contractsData?.results || []).filter(
+        (c) => !form.customerId || String(c.customerId?._id || c.customerId) === form.customerId
+      ),
+    [contractsData, form.customerId]
+  );
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await createMutation.mutateAsync({
+        ...form,
+        customerContractId: form.customerContractId || null,
+        quantity: Number(form.quantity) || 1,
+        shiftHours: Number(form.shiftHours) || 12,
+        monthlyDays: Number(form.monthlyDays) || 30,
+      });
+      toast.success('Client request created');
+      setOpen(false);
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to create request');
+    }
+  };
+
+  return (
+    <DashboardContent>
+      <CustomBreadcrumbs
+        heading="Client Requests"
+        links={[{ name: 'Dashboard', href: paths.dashboard.root }, { name: 'Client Requests' }]}
+        action={
+          <Button
+            variant="contained"
+            startIcon={<Iconify icon="mingcute:add-line" />}
+            onClick={() => setOpen(true)}
+          >
+            New Request
+          </Button>
+        }
+        sx={{ mb: 3 }}
+      />
+
+      <Card>
+        <TableContainer>
+          <Table sx={{ minWidth: 820 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Request</TableCell>
+                <TableCell>Customer</TableCell>
+                <TableCell>City / Hub</TableCell>
+                <TableCell>Vehicle / Shift</TableCell>
+                <TableCell>Fulfillment</TableCell>
+                <TableCell>Start Date</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell align="right">Action</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {isLoading && (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                    <CircularProgress size={28} />
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8}>
+                    <EmptyContent title="No client requests yet" sx={{ py: 4 }} />
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading &&
+                rows.map((row) => {
+                  const pct = Math.min(100, Math.round(((row.fulfilledCount || 0) / Math.max(1, row.quantity)) * 100));
+                  return (
+                    <TableRow key={row._id} hover>
+                      <TableCell>
+                        <Typography variant="subtitle2">{row.requestNo}</Typography>
+                        {row.customerContractId?.contractNo && (
+                          <Typography variant="caption" color="text.secondary">
+                            {row.customerContractId.contractNo}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>{row.customerId?.customerName || '-'}</TableCell>
+                      <TableCell>{[row.city, row.hub].filter(Boolean).join(' / ')}</TableCell>
+                      <TableCell>
+                        {row.vehicleType} • {row.shiftHours}h
+                      </TableCell>
+                      <TableCell sx={{ width: 160 }}>
+                        <Typography variant="caption">
+                          {row.fulfilledCount || 0} / {row.quantity} deployed
+                        </Typography>
+                        <LinearProgress
+                          variant="determinate"
+                          value={pct}
+                          color={pct >= 100 ? 'success' : 'warning'}
+                          sx={{ mt: 0.5, height: 6, borderRadius: 1 }}
+                        />
+                      </TableCell>
+                      <TableCell>{dayjs(row.startDate).format('DD MMM YYYY')}</TableCell>
+                      <TableCell>
+                        <Label color={STATUS_COLORS[row.status] || 'default'} variant="soft">
+                          {row.status.replace('_', ' ')}
+                        </Label>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Button
+                          size="small"
+                          variant="soft"
+                          disabled={row.fulfilledCount >= row.quantity}
+                          onClick={() =>
+                            router.push(`${paths.dashboard.deployment.root}?requestId=${row._id}`)
+                          }
+                        >
+                          Deploy
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Card>
+
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+        <Box component="form" onSubmit={handleSubmit}>
+          <DialogTitle>New Client Request</DialogTitle>
+          <DialogContent dividers>
+            <Stack spacing={2.5} sx={{ pt: 1 }}>
+              <TextField
+                select
+                required
+                label="Customer"
+                value={form.customerId}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    customerId: e.target.value,
+                    customerContractId: '',
+                  }))
+                }
+              >
+                {customers.map((c) => (
+                  <MenuItem key={c._id} value={c._id}>
+                    {c.customerName}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                label="Customer Contract (Optional)"
+                value={form.customerContractId}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, customerContractId: e.target.value }))
+                }
+              >
+                <MenuItem value="">None</MenuItem>
+                {customerContracts.map((c) => (
+                  <MenuItem key={c._id} value={c._id}>
+                    {c.contractNo} {c.title ? `— ${c.title}` : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  fullWidth
+                  required
+                  label="City"
+                  value={form.city}
+                  onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
+                />
+                <TextField
+                  fullWidth
+                  label="Hub / Site"
+                  value={form.hub}
+                  onChange={(e) => setForm((prev) => ({ ...prev, hub: e.target.value }))}
+                />
+              </Stack>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  select
+                  fullWidth
+                  required
+                  label="Vehicle Type"
+                  value={form.vehicleType}
+                  onChange={(e) => setForm((prev) => ({ ...prev, vehicleType: e.target.value }))}
+                >
+                  {VEHICLE_TYPE_OPTIONS.map((v) => (
+                    <MenuItem key={v} value={v}>
+                      {v}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  select
+                  fullWidth
+                  label="Shift Hours"
+                  value={form.shiftHours}
+                  onChange={(e) => setForm((prev) => ({ ...prev, shiftHours: e.target.value }))}
+                >
+                  {SHIFT_OPTIONS.map((h) => (
+                    <MenuItem key={h} value={h}>
+                      {h} hrs
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  fullWidth
+                  required
+                  type="number"
+                  label="Vehicles Needed"
+                  value={form.quantity}
+                  onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
+                />
+              </Stack>
+              <TextField
+                type="date"
+                required
+                label="Start Date"
+                InputLabelProps={{ shrink: true }}
+                value={form.startDate}
+                onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))}
+              />
+              <TextField
+                multiline
+                rows={2}
+                label="Notes"
+                value={form.notes}
+                onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setOpen(false)} color="inherit">
+              Cancel
+            </Button>
+            <LoadingButton type="submit" variant="contained" loading={createMutation.isPending}>
+              Create Request
+            </LoadingButton>
+          </DialogActions>
+        </Box>
+      </Dialog>
+    </DashboardContent>
+  );
+}

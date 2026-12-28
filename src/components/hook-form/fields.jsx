@@ -1,0 +1,43 @@
+import { RHFCode } from './rhf-code';
+import { RHFRating } from './rhf-rating';
+import { RHFSlider } from './rhf-slider';
+import { RHFTextField } from './rhf-text-field';
+import { RHFRadioGroup } from './rhf-radio-group';
+import { RHFNumberField } from './rhf-number-field';
+import { RHFAutocomplete } from './rhf-autocomplete';
+import { RHFInputWithUnit } from './rhf-input-with-unit';
+import { RHFSwitch, RHFMultiSwitch } from './rhf-switch';
+import { RHFSelect, RHFMultiSelect } from './rhf-select';
+import { ConfigurableField } from './configurable-field';
+import { RHFCheckbox, RHFMultiCheckbox } from './rhf-checkbox';
+import { RHFFreeSoloAutocomplete } from './rhf-autocomplete-freesolo';
+import { RHFUpload, RHFUploadBox, RHFUploadAvatar } from './rhf-upload';
+import { RHFDatePicker, RHFMobileDateTimePicker } from './rhf-date-picker';
+import { RHFMultiAutocompleteFreeSolo } from './rhf-autocomplete-multiple-freesolo';
+
+// ----------------------------------------------------------------------
+
+export const Field = {
+  Code: RHFCode,
+  Select: RHFSelect,
+  Upload: RHFUpload,
+  Switch: RHFSwitch,
+  Slider: RHFSlider,
+  Rating: RHFRating,
+  Text: RHFTextField,
+  Number: RHFNumberField,
+  Checkbox: RHFCheckbox,
+  UploadBox: RHFUploadBox,
+  RadioGroup: RHFRadioGroup,
+  DatePicker: RHFDatePicker,
+  MultiSelect: RHFMultiSelect,
+  MultiSwitch: RHFMultiSwitch,
+  UploadAvatar: RHFUploadAvatar,
+  Autocomplete: RHFAutocomplete,
+  MultiCheckbox: RHFMultiCheckbox,
+  MobileDateTimePicker: RHFMobileDateTimePicker,
+  AutocompleteFreeSolo: RHFFreeSoloAutocomplete,
+  MultiAutocompleteFreeSolo: RHFMultiAutocompleteFreeSolo,
+  InputWithUnit: RHFInputWithUnit,
+  Configurable: ConfigurableField,
+};

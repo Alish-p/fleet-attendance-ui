@@ -1,0 +1,467 @@
+import dayjs from 'dayjs';
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Grid from '@mui/material/Grid';
+import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import CardHeader from '@mui/material/CardHeader';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import LoadingButton from '@mui/lab/LoadingButton';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+
+import { paths } from 'src/routes/paths';
+import { useRouter, useParams } from 'src/routes/hooks';
+
+import { endpoints } from 'src/utils/axios';
+
+import {
+  BILLING_BASIS_OPTIONS,
+  EXTRA_HOUR_BASIS_OPTIONS,
+} from 'src/constants/billing';
+
+import { DashboardContent } from 'src/layouts/dashboard';
+
+import { Iconify } from 'src/components/iconify';
+import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+
+import { useResourceItem, useResourceList, useResourceMutations } from 'src/query/use-resource';
+
+const EMPTY_SLAB = {
+  vehicleType: 'BOLERO',
+  monthlyDays: 30,
+  contractHours: 12,
+  monthlyKm: 3000,
+  baseRate: 68000,
+  extraKmRate: 10,
+  extraHourRate: 100,
+};
+
+export function ContractFormView() {
+  const router = useRouter();
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+
+  const { data: existing } = useResourceItem('contracts', endpoints.contracts, id);
+  const { data: customersData } = useResourceList('customers', endpoints.customers, { limit: 200 });
+  const { data: transportersData } = useResourceList('transporters', endpoints.transporters, {
+    limit: 200,
+  });
+  const { createMutation, updateMutation } = useResourceMutations('contracts', endpoints.contracts);
+
+  const [form, setForm] = useState({
+    partyType: 'customer',
+    customerId: '',
+    transporterId: '',
+    title: '',
+    city: '',
+    hub: '',
+    billingBasis: 'full',
+    extraHourBasis: 'daily',
+    effectiveFrom: dayjs().startOf('month').format('YYYY-MM-DD'),
+    effectiveTo: dayjs().add(1, 'year').endOf('month').format('YYYY-MM-DD'),
+    status: 'active',
+    notes: '',
+    slabs: [{ ...EMPTY_SLAB }],
+  });
+
+  useEffect(() => {
+    if (!existing) return;
+    setForm({
+      partyType: existing.partyType || 'customer',
+      customerId: existing.customerId?._id || existing.customerId || '',
+      transporterId: existing.transporterId?._id || existing.transporterId || '',
+      title: existing.title || '',
+      city: existing.city || '',
+      hub: existing.hub || '',
+      billingBasis: existing.billingBasis || 'full',
+      extraHourBasis: existing.extraHourBasis || 'daily',
+      effectiveFrom: existing.effectiveFrom ? dayjs(existing.effectiveFrom).format('YYYY-MM-DD') : '',
+      effectiveTo: existing.effectiveTo ? dayjs(existing.effectiveTo).format('YYYY-MM-DD') : '',
+      status: existing.status || 'active',
+      notes: existing.notes || '',
+      slabs: existing.slabs?.length ? existing.slabs : [{ ...EMPTY_SLAB }],
+    });
+  }, [existing]);
+
+  const customers = customersData?.results || [];
+  const transporters = transportersData?.results || [];
+
+  const updateSlab = (index, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      slabs: prev.slabs.map((slab, i) => (i === index ? { ...slab, [field]: value } : slab)),
+    }));
+  };
+
+  const handleDuplicateSlab = (index) => {
+    const base = form.slabs[index];
+    setForm((prev) => ({
+      ...prev,
+      slabs: [
+        ...prev.slabs.slice(0, index + 1),
+        { ...base, monthlyKm: Number(base.monthlyKm || 0) + 500 },
+        ...prev.slabs.slice(index + 1),
+      ],
+    }));
+  };
+
+  const handleRemoveSlab = (index) => {
+    if (form.slabs.length === 1) return;
+    setForm((prev) => ({
+      ...prev,
+      slabs: prev.slabs.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.effectiveFrom || !form.effectiveTo) {
+      toast.error('Effective date range is required');
+      return;
+    }
+    try {
+      const payload = {
+        ...form,
+        slabs: form.slabs.map((s) => ({
+          vehicleType: String(s.vehicleType).trim(),
+          monthlyDays: Number(s.monthlyDays) || 30,
+          contractHours: Number(s.contractHours) || 12,
+          monthlyKm: Number(s.monthlyKm) || 0,
+          baseRate: Number(s.baseRate) || 0,
+          extraKmRate: Number(s.extraKmRate) || 0,
+          extraHourRate: Number(s.extraHourRate) || 0,
+        })),
+      };
+
+      if (isEdit) {
+        await updateMutation.mutateAsync({ id, payload });
+        toast.success('Contract updated');
+      } else {
+        await createMutation.mutateAsync(payload);
+        toast.success('Contract created');
+      }
+      router.push(paths.dashboard.contract.root);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to save contract');
+    }
+  };
+
+  return (
+    <DashboardContent>
+      <CustomBreadcrumbs
+        heading={isEdit ? 'Edit Contract' : 'Create Contract'}
+        links={[
+          { name: 'Dashboard', href: paths.dashboard.root },
+          { name: 'Contracts', href: paths.dashboard.contract.root },
+          { name: isEdit ? 'Edit' : 'Create' },
+        ]}
+        sx={{ mb: 3 }}
+      />
+
+      <Box component="form" onSubmit={handleSubmit}>
+        <Stack spacing={3}>
+          <Card>
+            <CardHeader title="Contract Details" sx={{ mb: 2 }} />
+            <Divider />
+            <Stack spacing={2.5} sx={{ p: 3 }}>
+              <ToggleButtonGroup
+                exclusive
+                fullWidth
+                color="warning"
+                value={form.partyType}
+                onChange={(_, val) => {
+                  if (val) setForm((prev) => ({ ...prev, partyType: val }));
+                }}
+              >
+                <ToggleButton value="customer">Customer</ToggleButton>
+                <ToggleButton value="transporter">Transporter</ToggleButton>
+              </ToggleButtonGroup>
+
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={4}>
+                  {form.partyType === 'customer' ? (
+                    <TextField
+                      select
+                      required
+                      fullWidth
+                      label="Customer"
+                      value={form.customerId}
+                      onChange={(e) => setForm((prev) => ({ ...prev, customerId: e.target.value }))}
+                    >
+                      {customers.map((c) => (
+                        <MenuItem key={c._id} value={c._id}>
+                          {c.customerName}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  ) : (
+                    <TextField
+                      select
+                      required
+                      fullWidth
+                      label="Transporter"
+                      value={form.transporterId}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, transporterId: e.target.value }))
+                      }
+                    >
+                      {transporters.map((t) => (
+                        <MenuItem key={t._id} value={t._id}>
+                          {t.transportName}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    label="Contract Title (Optional)"
+                    value={form.title}
+                    onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+                  />
+                </Grid>
+                <Grid item xs={6} md={2}>
+                  <TextField
+                    fullWidth
+                    label="City (Optional)"
+                    value={form.city}
+                    onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
+                  />
+                </Grid>
+                <Grid item xs={6} md={2}>
+                  <TextField
+                    fullWidth
+                    label="Hub (Optional)"
+                    value={form.hub}
+                    onChange={(e) => setForm((prev) => ({ ...prev, hub: e.target.value }))}
+                  />
+                </Grid>
+
+                {/* Effective date range + status in one line */}
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    required
+                    type="date"
+                    label="Effective From"
+                    InputLabelProps={{ shrink: true }}
+                    value={form.effectiveFrom}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, effectiveFrom: e.target.value }))
+                    }
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    required
+                    type="date"
+                    label="Effective To"
+                    InputLabelProps={{ shrink: true }}
+                    value={form.effectiveTo}
+                    onChange={(e) => setForm((prev) => ({ ...prev, effectiveTo: e.target.value }))}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Status"
+                    value={form.status}
+                    onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
+                  >
+                    <MenuItem value="active">Active</MenuItem>
+                    <MenuItem value="inactive">Inactive</MenuItem>
+                  </TextField>
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Billing Basis"
+                    value={form.billingBasis}
+                    onChange={(e) => setForm((prev) => ({ ...prev, billingBasis: e.target.value }))}
+                  >
+                    {BILLING_BASIS_OPTIONS.map((o) => (
+                      <MenuItem key={o.value} value={o.value}>
+                        {o.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Extra Hour Basis"
+                    value={form.extraHourBasis}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, extraHourBasis: e.target.value }))
+                    }
+                  >
+                    {EXTRA_HOUR_BASIS_OPTIONS.map((o) => (
+                      <MenuItem key={o.value} value={o.value}>
+                        {o.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={2}
+                    label="Notes (Optional)"
+                    value={form.notes}
+                    onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+                  />
+                </Grid>
+              </Grid>
+            </Stack>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Monthly Rate Slabs"
+              subheader="Define vehicle-wise monthly KM & hours slabs with extra KM / extra hour rates."
+              action={
+                <Button
+                  variant="outlined"
+                  startIcon={<Iconify icon="mingcute:add-line" />}
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, slabs: [...prev.slabs, { ...EMPTY_SLAB }] }))
+                  }
+                >
+                  Add Slab
+                </Button>
+              }
+              sx={{ mb: 2 }}
+            />
+            <Divider />
+            <Stack spacing={1.5} sx={{ p: 3, overflowX: 'auto' }}>
+              {form.slabs.map((slab, idx) => (
+                <Stack
+                  key={idx}
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="center"
+                  sx={{ minWidth: 920 }}
+                >
+                  <TextField
+                    size="small"
+                    required
+                    label={idx === 0 ? 'Vehicle Type' : undefined}
+                    placeholder="e.g. BOLERO, 14 FT"
+                    value={slab.vehicleType}
+                    onChange={(e) => updateSlab(idx, 'vehicleType', e.target.value)}
+                    sx={{ flex: 2 }}
+                  />
+                  <TextField
+                    size="small"
+                    type="number"
+                    label={idx === 0 ? 'Days' : undefined}
+                    value={slab.monthlyDays}
+                    onChange={(e) => updateSlab(idx, 'monthlyDays', e.target.value)}
+                    sx={{ width: 90 }}
+                  />
+                  <TextField
+                    size="small"
+                    required
+                    type="number"
+                    label={idx === 0 ? 'Hrs' : undefined}
+                    value={slab.contractHours}
+                    onChange={(e) => updateSlab(idx, 'contractHours', e.target.value)}
+                    sx={{ width: 90 }}
+                  />
+                  <TextField
+                    size="small"
+                    required
+                    type="number"
+                    label={idx === 0 ? 'Monthly KM' : undefined}
+                    value={slab.monthlyKm}
+                    onChange={(e) => updateSlab(idx, 'monthlyKm', e.target.value)}
+                    sx={{ width: 130 }}
+                  />
+                  <TextField
+                    size="small"
+                    required
+                    type="number"
+                    label={idx === 0 ? 'Base Rate (₹)' : undefined}
+                    value={slab.baseRate}
+                    onChange={(e) => updateSlab(idx, 'baseRate', e.target.value)}
+                    sx={{ width: 140 }}
+                  />
+                  <TextField
+                    size="small"
+                    type="number"
+                    label={idx === 0 ? 'Extra KM (₹)' : undefined}
+                    value={slab.extraKmRate}
+                    onChange={(e) => updateSlab(idx, 'extraKmRate', e.target.value)}
+                    sx={{ width: 120 }}
+                  />
+                  <TextField
+                    size="small"
+                    type="number"
+                    label={idx === 0 ? 'Extra Hr (₹)' : undefined}
+                    value={slab.extraHourRate}
+                    onChange={(e) => updateSlab(idx, 'extraHourRate', e.target.value)}
+                    sx={{ width: 120 }}
+                  />
+                  <Stack direction="row" spacing={0.5} sx={{ width: 80, justifyContent: 'flex-end' }}>
+                    <IconButton
+                      aria-label="Duplicate slab (+500 KM)"
+                      onClick={() => handleDuplicateSlab(idx)}
+                      size="small"
+                    >
+                      <Iconify icon="solar:copy-bold" width={18} />
+                    </IconButton>
+                    <IconButton
+                      aria-label="Remove slab"
+                      color="error"
+                      disabled={form.slabs.length === 1}
+                      onClick={() => handleRemoveSlab(idx)}
+                      size="small"
+                    >
+                      <Iconify icon="solar:trash-bin-trash-bold" width={18} />
+                    </IconButton>
+                  </Stack>
+                </Stack>
+              ))}
+              <Typography variant="caption" color="text.secondary">
+                Tip: click the copy icon to duplicate a slab and automatically increment Monthly KM by 500.
+              </Typography>
+            </Stack>
+          </Card>
+
+          <Stack direction="row" justifyContent="flex-end" spacing={2}>
+            <Button
+              color="inherit"
+              variant="outlined"
+              onClick={() => router.push(paths.dashboard.contract.root)}
+            >
+              Cancel
+            </Button>
+            <LoadingButton
+              type="submit"
+              variant="contained"
+              loading={createMutation.isPending || updateMutation.isPending}
+            >
+              {isEdit ? 'Save Contract' : 'Create Contract'}
+            </LoadingButton>
+          </Stack>
+        </Stack>
+      </Box>
+    </DashboardContent>
+  );
+}
