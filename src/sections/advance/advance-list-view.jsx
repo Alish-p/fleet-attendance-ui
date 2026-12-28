@@ -1,6 +1,11 @@
 import dayjs from 'dayjs';
 import { useMemo } from 'react';
 
+import Link from '@mui/material/Link';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { endpoints } from 'src/utils/axios';
 
 import { formatINR, ADVANCE_TYPES } from 'src/constants/billing';
@@ -54,8 +59,40 @@ export function AdvanceListView() {
   const columns = useMemo(
     () => [
       { id: 'date', label: 'Date', render: (r) => dayjs(r.date).format('DD MMM YYYY') },
-      { id: 'transporter', label: 'Transporter', render: (r) => r.transporterId?.transportName || '-' },
-      { id: 'vehicle', label: 'Vehicle', render: (r) => r.vehicleId?.vehicleNo || r.deploymentId?.deploymentCode || '-' },
+      {
+        id: 'transporter',
+        label: 'Transporter',
+        render: (r) =>
+          r.transporterId?._id ? (
+            <Link
+              component={RouterLink}
+              href={paths.dashboard.transporter.details(r.transporterId._id)}
+              color="inherit"
+              underline="hover"
+            >
+              {r.transporterId.transportName}
+            </Link>
+          ) : (
+            '-'
+          ),
+      },
+      {
+        id: 'vehicle',
+        label: 'Vehicle',
+        render: (r) =>
+          r.vehicleId?._id ? (
+            <Link
+              component={RouterLink}
+              href={paths.dashboard.vehicle.details(r.vehicleId._id)}
+              color="primary"
+              underline="hover"
+            >
+              {r.vehicleId.vehicleNo}
+            </Link>
+          ) : (
+            r.deploymentId?.deploymentCode || '-'
+          ),
+      },
       { id: 'advanceType', label: 'Type' },
       { id: 'amount', label: 'Amount', align: 'right', render: (r) => formatINR(r.amount) },
       {

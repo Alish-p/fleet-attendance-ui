@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import TableRow from '@mui/material/TableRow';
@@ -120,7 +121,27 @@ export function BillingListView({ mode = 'customer' }) {
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        {isVendor ? row.transporterId?.transportName : row.customerId?.customerName}
+                        {isVendor && row.transporterId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.transporter.details(row.transporterId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {row.transporterId.transportName}
+                          </Link>
+                        ) : !isVendor && row.customerId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.customer.details(row.customerId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {row.customerId.customerName}
+                          </Link>
+                        ) : (
+                          '-'
+                        )}
                       </TableCell>
                       <TableCell>
                         {dayjs(row.billingPeriod?.startDate).format('DD MMM')} –{' '}

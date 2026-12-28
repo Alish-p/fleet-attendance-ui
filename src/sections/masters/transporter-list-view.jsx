@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
 
+import Link from '@mui/material/Link';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { endpoints } from 'src/utils/axios';
 
 import { TRANSPORTER_TAX_OPTIONS } from 'src/constants/billing';
@@ -24,7 +29,21 @@ const INITIAL_VALUES = {
 export function TransporterListView() {
   const columns = useMemo(
     () => [
-      { id: 'transportName', label: 'Transporter' },
+      {
+        id: 'transportName',
+        label: 'Transporter',
+        render: (row) => (
+          <Link
+            component={RouterLink}
+            href={paths.dashboard.transporter.details(row._id)}
+            variant="subtitle2"
+            color="primary"
+            underline="hover"
+          >
+            {row.transportName}
+          </Link>
+        ),
+      },
       { id: 'ownerName', label: 'Owner' },
       { id: 'cellNo', label: 'Phone' },
       { id: 'state', label: 'State' },

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
@@ -26,6 +27,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
+import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
 
@@ -180,7 +182,20 @@ export function VehicleRequestListView() {
                           </Typography>
                         )}
                       </TableCell>
-                      <TableCell>{row.customerId?.customerName || '-'}</TableCell>
+                      <TableCell>
+                        {row.customerId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.customer.details(row.customerId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {row.customerId.customerName}
+                          </Link>
+                        ) : (
+                          '-'
+                        )}
+                      </TableCell>
                       <TableCell>{[row.city, row.hub].filter(Boolean).join(' / ')}</TableCell>
                       <TableCell>
                         {row.vehicleType} • {row.shiftHours}h

@@ -45,12 +45,15 @@ export const paths = {
     },
     customer: {
       root: `${ROOTS.DASHBOARD}/customer`,
+      details: (id) => `${ROOTS.DASHBOARD}/customer/${id}`,
     },
     transporter: {
       root: `${ROOTS.DASHBOARD}/transporter`,
+      details: (id) => `${ROOTS.DASHBOARD}/transporter/${id}`,
     },
     vehicle: {
       root: `${ROOTS.DASHBOARD}/vehicle`,
+      details: (id) => `${ROOTS.DASHBOARD}/vehicle/${id}`,
     },
     driver: {
       root: `${ROOTS.DASHBOARD}/driver`,

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
@@ -25,6 +26,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
 
@@ -269,7 +271,20 @@ export function DeploymentListView() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2">{row.customerId?.customerName || '-'}</Typography>
+                      <Typography variant="body2">
+                        {row.customerId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.customer.details(row.customerId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {row.customerId.customerName}
+                          </Link>
+                        ) : (
+                          '-'
+                        )}
+                      </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {row.billedVehicleType}{' '}
                         {row.customerContractId?.contractNo
@@ -279,7 +294,18 @@ export function DeploymentListView() {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2">
-                        {row.transporterId?.transportName || 'Own Fleet'}
+                        {row.transporterId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.transporter.details(row.transporterId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {row.transporterId.transportName}
+                          </Link>
+                        ) : (
+                          'Own Fleet'
+                        )}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {row.vendorVehicleType || row.billedVehicleType}{' '}
@@ -290,7 +316,18 @@ export function DeploymentListView() {
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2">
-                        {row.primaryVehicleId?.vehicleNo || '-'}
+                        {row.primaryVehicleId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.vehicle.details(row.primaryVehicleId._id)}
+                            color="primary"
+                            underline="hover"
+                          >
+                            {row.primaryVehicleId.vehicleNo}
+                          </Link>
+                        ) : (
+                          '-'
+                        )}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {row.driverId?.driverName || 'No driver'}

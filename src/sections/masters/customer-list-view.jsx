@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
 
+import Link from '@mui/material/Link';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { endpoints } from 'src/utils/axios';
 
 import { CUSTOMER_TAX_OPTIONS } from 'src/constants/billing';
@@ -26,7 +31,21 @@ const INITIAL_VALUES = {
 export function CustomerListView() {
   const columns = useMemo(
     () => [
-      { id: 'customerName', label: 'Customer' },
+      {
+        id: 'customerName',
+        label: 'Customer',
+        render: (row) => (
+          <Link
+            component={RouterLink}
+            href={paths.dashboard.customer.details(row._id)}
+            variant="subtitle2"
+            color="primary"
+            underline="hover"
+          >
+            {row.customerName}
+          </Link>
+        ),
+      },
       { id: 'city', label: 'City' },
       { id: 'state', label: 'State' },
       { id: 'GSTNo', label: 'GST No' },

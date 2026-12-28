@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
@@ -215,7 +216,29 @@ export function ContractListView() {
                           </Typography>
                         )}
                       </TableCell>
-                      <TableCell>{partyName || '-'}</TableCell>
+                      <TableCell>
+                        {row.partyType === 'customer' && row.customerId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.customer.details(row.customerId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {partyName}
+                          </Link>
+                        ) : row.partyType === 'transporter' && row.transporterId?._id ? (
+                          <Link
+                            component={RouterLink}
+                            href={paths.dashboard.transporter.details(row.transporterId._id)}
+                            color="inherit"
+                            underline="hover"
+                          >
+                            {partyName}
+                          </Link>
+                        ) : (
+                          partyName || '-'
+                        )}
+                      </TableCell>
                       <TableCell>{[row.city, row.hub].filter(Boolean).join(' / ') || '-'}</TableCell>
                       <TableCell>
                         <Label color={row.partyType === 'customer' ? 'info' : 'warning'} variant="soft">

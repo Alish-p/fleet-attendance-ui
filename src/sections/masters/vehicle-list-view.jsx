@@ -2,10 +2,14 @@ import { useMemo, useState } from 'react';
 
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import { alpha } from '@mui/material/styles';
 import IconButton from '@mui/material/IconButton';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
 
@@ -59,12 +63,41 @@ export function VehicleListView() {
 
   const columns = useMemo(
     () => [
-      { id: 'vehicleNo', label: 'Vehicle No' },
+      {
+        id: 'vehicleNo',
+        label: 'Vehicle No',
+        render: (row) => (
+          <Link
+            component={RouterLink}
+            href={paths.dashboard.vehicle.details(row._id)}
+            variant="subtitle2"
+            color="primary"
+            underline="hover"
+          >
+            {row.vehicleNo}
+          </Link>
+        ),
+      },
       { id: 'vehicleType', label: 'Type' },
       {
         id: 'ownership',
         label: 'Transporter',
-        render: (row) => (row.isOwn ? 'Own Fleet' : row.transporter?.transportName || '-'),
+        render: (row) => {
+          if (row.isOwn) return 'Own Fleet';
+          if (row.transporter?._id) {
+            return (
+              <Link
+                component={RouterLink}
+                href={paths.dashboard.transporter.details(row.transporter._id)}
+                color="inherit"
+                underline="hover"
+              >
+                {row.transporter.transportName}
+              </Link>
+            );
+          }
+          return row.transporter?.transportName || '-';
+        },
       },
       { id: 'currentOdometer', label: 'Odometer (km)' },
       {

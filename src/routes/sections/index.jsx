@@ -17,10 +17,13 @@ import { DriverListView } from 'src/sections/masters/driver-list-view';
 import { AdvanceListView } from 'src/sections/advance/advance-list-view';
 import { VehicleListView } from 'src/sections/masters/vehicle-list-view';
 import { CustomerListView } from 'src/sections/masters/customer-list-view';
+import { VehicleDetailView } from 'src/sections/masters/vehicle-detail-view';
+import { CustomerDetailView } from 'src/sections/masters/customer-detail-view';
 import { BillingListView } from 'src/sections/billing/billing-list-view';
 import { ContractListView } from 'src/sections/contract/contract-list-view';
 import { ContractFormView } from 'src/sections/contract/contract-form-view';
 import { TransporterListView } from 'src/sections/masters/transporter-list-view';
+import { TransporterDetailView } from 'src/sections/masters/transporter-detail-view';
 import { BillingDetailsView } from 'src/sections/billing/billing-details-view';
 import { DeploymentListView } from 'src/sections/deployment/deployment-list-view';
 import { AttendanceDailyView } from 'src/sections/attendance/attendance-daily-view';
@@ -92,9 +95,27 @@ export function Router() {
             { path: ':id/edit', element: <ContractFormView /> },
           ],
         },
-        { path: 'customer', element: <CustomerListView /> },
-        { path: 'transporter', element: <TransporterListView /> },
-        { path: 'vehicle', element: <VehicleListView /> },
+        {
+          path: 'customer',
+          children: [
+            { index: true, element: <CustomerListView /> },
+            { path: ':id', element: <CustomerDetailView /> },
+          ],
+        },
+        {
+          path: 'transporter',
+          children: [
+            { index: true, element: <TransporterListView /> },
+            { path: ':id', element: <TransporterDetailView /> },
+          ],
+        },
+        {
+          path: 'vehicle',
+          children: [
+            { index: true, element: <VehicleListView /> },
+            { path: ':id', element: <VehicleDetailView /> },
+          ],
+        },
         { path: 'driver', element: <DriverListView /> },
         { path: 'user', element: <UserListView /> },
         { path: 'settings', element: <SettingsView /> },
