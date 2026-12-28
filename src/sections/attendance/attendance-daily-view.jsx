@@ -37,25 +37,13 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useResourceList } from 'src/query/use-resource';
 
-const toDayjsTime = (val) => {
-  if (!val || !String(val).includes(':')) return null;
-  const [h, m] = String(val).split(':').map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
-  return dayjs().hour(h).minute(m).second(0).millisecond(0);
-};
-
-const calcRowHours = (startTime, endTime, shiftHours = 12) => {
-  if (!startTime || !endTime) return { dutyHours: 0, extraHours: 0 };
-  const [sh, sm] = String(startTime).split(':').map(Number);
-  const [eh, em] = String(endTime).split(':').map(Number);
-  if ([sh, sm, eh, em].some((n) => !Number.isFinite(n))) return { dutyHours: 0, extraHours: 0 };
-  let startM = sh * 60 + sm;
-  let endM = eh * 60 + em;
-  if (endM < startM) endM += 24 * 60;
-  const dutyHours = Math.round(((endM - startM) / 60) * 100) / 100;
-  const extraHours = Math.max(0, Math.round((dutyHours - Number(shiftHours || 0)) * 100) / 100);
-  return { dutyHours, extraHours };
-};
+import {
+  calcRunKm,
+  toDayjsTime,
+  calcRowHours,
+  isNonWorkingStatus,
+  getDefaultShiftTimes,
+} from './attendance-time-utils';
 
 export function AttendanceDailyView() {
   const [date, setDate] = useState(dayjs().format('YYYY-MM-DD'));
@@ -74,24 +62,27 @@ export function AttendanceDailyView() {
         params: { date, city: city || undefined },
       });
       setRows(
-        (data.rows || []).map(({ deployment, log, previousEndKm, previousDateKey }) => ({
-          deployment,
-          previousEndKm,
-          previousDateKey,
-          isLocked: Boolean(log?.customerInvoiceId || log?.transporterPaymentId),
-          status: log?.status || 'present',
-          actualVehicleId:
-            log?.actualVehicleId?._id ||
-            log?.actualVehicleId ||
-            deployment.primaryVehicleId?._id ||
-            '',
-          startTime: log?.startTime || '08:00',
-          endTime: log?.endTime || (deployment.shiftHours === 24 ? '08:00' : '20:00'),
-          startKm: log?.startKm ?? previousEndKm ?? '',
-          endKm: log?.endKm ?? '',
-          penaltyAmount: log?.penaltyAmount ?? 0,
-          remarks: log?.remarks || '',
-        }))
+        (data.rows || []).map(({ deployment, log, previousEndKm, previousDateKey }) => {
+          const defaultTimes = getDefaultShiftTimes(deployment.shiftHours);
+          return {
+            deployment,
+            previousEndKm,
+            previousDateKey,
+            isLocked: Boolean(log?.customerInvoiceId || log?.transporterPaymentId),
+            status: log?.status || 'present',
+            actualVehicleId:
+              log?.actualVehicleId?._id ||
+              log?.actualVehicleId ||
+              deployment.primaryVehicleId?._id ||
+              '',
+            startTime: log?.startTime || defaultTimes.startTime,
+            endTime: log?.endTime || defaultTimes.endTime,
+            startKm: log?.startKm ?? previousEndKm ?? '',
+            endKm: log?.endKm ?? '',
+            penaltyAmount: log?.penaltyAmount ?? 0,
+            remarks: log?.remarks || '',
+          };
+        })
       );
     } catch (err) {
       toast.error(err?.message || 'Failed to load daily attendance');
@@ -245,18 +236,14 @@ export function AttendanceDailyView() {
               )}
               {!isLoading &&
                 rows.map((row, idx) => {
-                  const isNonWorking = ['absent', 'week_off'].includes(row.status);
+                  const isNonWorking = isNonWorkingStatus(row.status);
                   const startNum = row.startKm === '' ? null : Number(row.startKm);
-                  const endNum = row.endKm === '' ? null : Number(row.endKm);
                   const hasGap =
                     !isNonWorking &&
                     row.previousEndKm !== null &&
                     startNum !== null &&
                     startNum !== Number(row.previousEndKm);
-                  const runKm =
-                    !isNonWorking && startNum !== null && endNum !== null && endNum >= startNum
-                      ? Math.round((endNum - startNum) * 100) / 100
-                      : 0;
+                  const runKm = isNonWorking ? 0 : calcRunKm(row.startKm, row.endKm) ?? 0;
                   const { dutyHours, extraHours } = isNonWorking
                     ? { dutyHours: 0, extraHours: 0 }
                     : calcRowHours(row.startTime, row.endTime, row.deployment.shiftHours);

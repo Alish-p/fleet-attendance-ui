@@ -15,12 +15,14 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import LoadingButton from '@mui/lab/LoadingButton';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -37,10 +39,19 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
+import {
+  calcRunKm,
+  toDayjsTime,
+  calcRowHours,
+  isNonWorkingStatus,
+  getDefaultShiftTimes,
+} from './attendance-time-utils';
+
 export function AttendanceMatrixView() {
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
   const [data, setData] = useState({ daysInMonth: 30, matrix: [] });
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [cellModal, setCellModal] = useState(null);
 
   const loadMatrix = useCallback(async () => {
@@ -61,15 +72,70 @@ export function AttendanceMatrixView() {
 
   const dayNumbers = Array.from({ length: data.daysInMonth || 30 }, (_, i) => i + 1);
 
+  const modalShiftHours = Number(cellModal?.deployment?.shiftHours) || 12;
+  const isModalNonWorking = isNonWorkingStatus(cellModal?.status);
+  const hasBothTimes = Boolean(cellModal?.startTime && cellModal?.endTime);
+  const modalHours =
+    cellModal && !isModalNonWorking && hasBothTimes
+      ? calcRowHours(cellModal.startTime, cellModal.endTime, modalShiftHours)
+      : { dutyHours: 0, extraHours: 0 };
+
+  const hasBothKm =
+    cellModal &&
+    cellModal.startKm !== '' &&
+    cellModal.startKm !== null &&
+    cellModal.startKm !== undefined &&
+    cellModal.endKm !== '' &&
+    cellModal.endKm !== null &&
+    cellModal.endKm !== undefined;
+  const isKmInvalid =
+    Boolean(cellModal) &&
+    !isModalNonWorking &&
+    hasBothKm &&
+    Number(cellModal.endKm) < Number(cellModal.startKm);
+  const modalTotalKm =
+    cellModal && !isModalNonWorking ? calcRunKm(cellModal.startKm, cellModal.endKm) : null;
+
+  const openCellModal = (deployment, dateKey, log) => {
+    const defaultTimes = getDefaultShiftTimes(deployment.shiftHours);
+    setCellModal({
+      deployment,
+      dateKey,
+      status: log?.status || 'present',
+      actualVehicleId: log?.actualVehicleId || null,
+      driverId: log?.driverId || null,
+      proofUrls: Array.isArray(log?.proofUrls) ? log.proofUrls : [],
+      startTime: log?.startTime || defaultTimes.startTime,
+      endTime: log?.endTime || defaultTimes.endTime,
+      startKm: log?.startKm ?? '',
+      endKm: log?.endKm ?? '',
+      penaltyAmount: log?.penaltyAmount ?? 0,
+      remarks: log?.remarks || '',
+    });
+  };
+
   const handleSaveCell = async () => {
     if (!cellModal) return;
+    if (isKmInvalid) {
+      toast.error('End KM cannot be less than Start KM');
+      return;
+    }
+
+    setIsSaving(true);
     try {
       await axios.put(endpoints.attendance, {
         deploymentId: cellModal.deployment._id,
         attendanceDate: cellModal.dateKey,
         status: cellModal.status,
-        startKm: cellModal.startKm === '' ? null : Number(cellModal.startKm),
-        endKm: cellModal.endKm === '' ? null : Number(cellModal.endKm),
+        actualVehicleId: cellModal.actualVehicleId,
+        driverId: cellModal.driverId,
+        proofUrls: cellModal.proofUrls,
+        startTime: isModalNonWorking ? '' : cellModal.startTime,
+        endTime: isModalNonWorking ? '' : cellModal.endTime,
+        dutyHours: modalHours.dutyHours,
+        extraHours: modalHours.extraHours,
+        startKm: isModalNonWorking || cellModal.startKm === '' ? null : Number(cellModal.startKm),
+        endKm: isModalNonWorking || cellModal.endKm === '' ? null : Number(cellModal.endKm),
         penaltyAmount: Number(cellModal.penaltyAmount) || 0,
         remarks: cellModal.remarks,
       });
@@ -78,6 +144,8 @@ export function AttendanceMatrixView() {
       await loadMatrix();
     } catch (err) {
       toast.error(err?.message || 'Failed to update cell');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -215,17 +283,7 @@ export function AttendanceMatrixView() {
                             component="button"
                             type="button"
                             aria-label={`${item.deployment.deploymentCode} ${key}`}
-                            onClick={() =>
-                              setCellModal({
-                                deployment: item.deployment,
-                                dateKey: key,
-                                status: log?.status || 'present',
-                                startKm: log?.startKm ?? '',
-                                endKm: log?.endKm ?? '',
-                                penaltyAmount: log?.penaltyAmount ?? 0,
-                                remarks: log?.remarks || '',
-                              })
-                            }
+                            onClick={() => openCellModal(item.deployment, key, log)}
                             sx={{
                               width: 26,
                               height: 26,
@@ -254,7 +312,12 @@ export function AttendanceMatrixView() {
         </TableContainer>
       </Card>
 
-      <Dialog open={Boolean(cellModal)} onClose={() => setCellModal(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={Boolean(cellModal)}
+        onClose={() => !isSaving && setCellModal(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>
           {cellModal?.deployment?.deploymentCode} — {cellModal?.dateKey}
         </DialogTitle>
@@ -272,22 +335,82 @@ export function AttendanceMatrixView() {
                 </MenuItem>
               ))}
             </TextField>
-            <Stack direction="row" spacing={2}>
-              <TextField
-                fullWidth
-                type="number"
-                label="Start KM"
-                value={cellModal?.startKm ?? ''}
-                onChange={(e) => setCellModal((prev) => ({ ...prev, startKm: e.target.value }))}
-              />
-              <TextField
-                fullWidth
-                type="number"
-                label="End KM"
-                value={cellModal?.endKm ?? ''}
-                onChange={(e) => setCellModal((prev) => ({ ...prev, endKm: e.target.value }))}
-              />
+
+            <Stack spacing={0.5}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TimePicker
+                  label="Start Time"
+                  format="hh:mm A"
+                  disabled={isModalNonWorking}
+                  value={toDayjsTime(cellModal?.startTime)}
+                  onChange={(newValue) =>
+                    setCellModal((prev) => ({
+                      ...prev,
+                      startTime: newValue && newValue.isValid() ? newValue.format('HH:mm') : '',
+                    }))
+                  }
+                  slotProps={{ textField: { fullWidth: true } }}
+                />
+                <TimePicker
+                  label="End Time"
+                  format="hh:mm A"
+                  disabled={isModalNonWorking}
+                  value={toDayjsTime(cellModal?.endTime)}
+                  onChange={(newValue) =>
+                    setCellModal((prev) => ({
+                      ...prev,
+                      endTime: newValue && newValue.isValid() ? newValue.format('HH:mm') : '',
+                    }))
+                  }
+                  slotProps={{ textField: { fullWidth: true } }}
+                />
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }}>
+                {isModalNonWorking
+                  ? 'Total time: —'
+                  : hasBothTimes
+                    ? `Total time: ${modalHours.dutyHours}h${
+                        modalHours.extraHours > 0
+                          ? ` (+${modalHours.extraHours}h extra • ${modalShiftHours}h shift)`
+                          : ` (${modalShiftHours}h shift)`
+                      }`
+                    : 'Total time: —'}
+              </Typography>
             </Stack>
+
+            <Stack spacing={0.5}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  fullWidth
+                  type="number"
+                  label="Start KM"
+                  disabled={isModalNonWorking}
+                  value={cellModal?.startKm ?? ''}
+                  onChange={(e) => setCellModal((prev) => ({ ...prev, startKm: e.target.value }))}
+                />
+                <TextField
+                  fullWidth
+                  type="number"
+                  label="End KM"
+                  disabled={isModalNonWorking}
+                  error={isKmInvalid}
+                  value={cellModal?.endKm ?? ''}
+                  onChange={(e) => setCellModal((prev) => ({ ...prev, endKm: e.target.value }))}
+                />
+              </Stack>
+              <Typography
+                variant="caption"
+                color={isKmInvalid ? 'error.main' : 'text.secondary'}
+                sx={{ px: 0.5 }}
+              >
+                {isKmInvalid
+                  ? 'End KM cannot be less than Start KM'
+                  : modalTotalKm !== null
+                    ? `Total KM: ${modalTotalKm} km`
+                    : 'Total KM: —'}
+              </Typography>
+            </Stack>
+
             <TextField
               type="number"
               label="Penalty (₹)"
@@ -304,12 +427,17 @@ export function AttendanceMatrixView() {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCellModal(null)} color="inherit">
+          <Button onClick={() => setCellModal(null)} color="inherit" disabled={isSaving}>
             Cancel
           </Button>
-          <Button variant="contained" onClick={handleSaveCell}>
+          <LoadingButton
+            variant="contained"
+            loading={isSaving}
+            disabled={isKmInvalid}
+            onClick={handleSaveCell}
+          >
             Save
-          </Button>
+          </LoadingButton>
         </DialogActions>
       </Dialog>
     </DashboardContent>
