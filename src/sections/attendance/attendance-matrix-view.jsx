@@ -31,9 +31,9 @@ import { RouterLink } from 'src/routes/components';
 import axios, { endpoints } from 'src/utils/axios';
 import { exportToExcel } from 'src/utils/export-to-excel';
 
+import { varAlpha } from 'src/theme/styles';
 import { ATTENDANCE_STATUS_MAP, ATTENDANCE_STATUS_OPTIONS } from 'src/constants/billing';
 
-import { varAlpha } from 'src/theme/styles';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Label } from 'src/components/label';
@@ -231,6 +231,7 @@ export function AttendanceMatrixView() {
           <DatePicker
             label="Month"
             views={['year', 'month']}
+            openTo="month"
             format="MMM YYYY"
             value={month ? dayjs(month, 'YYYY-MM') : null}
             onChange={(newValue) => {
