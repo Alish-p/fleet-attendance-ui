@@ -30,6 +30,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import TableContainer from '@mui/material/TableContainer';
 import InputAdornment from '@mui/material/InputAdornment';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
@@ -42,6 +43,7 @@ import { fNumber, fCurrency } from 'src/utils/format-number';
 import { getTenantLogoUrl } from 'src/utils/tenant-branding';
 import {
   fDate,
+  formatStr,
   fDateRangeShortLabel,
   getCurrentFiscalYearShort,
 } from 'src/utils/format-time';
@@ -1411,14 +1413,16 @@ export function MonthlySlabBillingForm({ mode = 'customer' }) {
       <Dialog open={issueDateDialog.value} onClose={issueDateDialog.onFalse} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ pb: 2 }}>Select Issue Date</DialogTitle>
         <DialogContent>
-          <TextField
-            fullWidth
-            type="date"
+          <DatePicker
             label="Issue Date"
-            InputLabelProps={{ shrink: true }}
-            value={issueDate}
-            onChange={(e) => setIssueDate(e.target.value)}
-            sx={{ mt: 1 }}
+            format={formatStr.split.date}
+            value={issueDate ? dayjs(issueDate) : null}
+            onChange={(newValue) => {
+              if (newValue && newValue.isValid()) {
+                setIssueDate(newValue.format('YYYY-MM-DD'));
+              }
+            }}
+            slotProps={{ textField: { fullWidth: true, sx: { mt: 1 } } }}
           />
         </DialogContent>
         <DialogActions>

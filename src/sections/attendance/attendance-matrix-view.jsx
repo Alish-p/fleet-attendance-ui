@@ -20,6 +20,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -136,14 +137,22 @@ export function AttendanceMatrixView() {
 
       <Card>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ p: 2 }}>
-          <TextField
-            size="small"
-            type="month"
+          <DatePicker
             label="Month"
-            InputLabelProps={{ shrink: true }}
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            sx={{ width: 200 }}
+            views={['year', 'month']}
+            format="MMM YYYY"
+            value={month ? dayjs(month, 'YYYY-MM') : null}
+            onChange={(newValue) => {
+              if (newValue && newValue.isValid()) {
+                setMonth(newValue.format('YYYY-MM'));
+              }
+            }}
+            slotProps={{
+              textField: {
+                size: 'small',
+                sx: { width: 200 },
+              },
+            }}
           />
           <Stack direction="row" spacing={1} flexWrap="wrap">
             {ATTENDANCE_STATUS_OPTIONS.map((opt) => (

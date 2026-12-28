@@ -22,10 +22,12 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 
 import axios, { endpoints } from 'src/utils/axios';
+import { formatStr } from 'src/utils/format-time';
 
 import { SHIFT_OPTIONS, VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
 
@@ -487,13 +489,17 @@ export function DeploymentListView() {
                   ))}
                 </TextField>
               </Stack>
-              <TextField
-                type="date"
-                required
+              <DatePicker
                 label="Start Date"
-                InputLabelProps={{ shrink: true }}
-                value={form.startDate}
-                onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))}
+                format={formatStr.split.date}
+                value={form.startDate ? dayjs(form.startDate) : null}
+                onChange={(newValue) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    startDate: newValue && newValue.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                  }))
+                }
+                slotProps={{ textField: { fullWidth: true, required: true } }}
               />
             </Stack>
           </DialogContent>
@@ -541,15 +547,18 @@ export function DeploymentListView() {
                   </MenuItem>
                 ))}
               </TextField>
-              <TextField
-                type="date"
-                required
+              <DatePicker
                 label="Effective Date"
-                InputLabelProps={{ shrink: true }}
-                value={replaceForm.effectiveDate}
-                onChange={(e) =>
-                  setReplaceForm((prev) => ({ ...prev, effectiveDate: e.target.value }))
+                format={formatStr.split.date}
+                value={replaceForm.effectiveDate ? dayjs(replaceForm.effectiveDate) : null}
+                onChange={(newValue) =>
+                  setReplaceForm((prev) => ({
+                    ...prev,
+                    effectiveDate:
+                      newValue && newValue.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                  }))
                 }
+                slotProps={{ textField: { fullWidth: true, required: true } }}
               />
               <TextField
                 label="Reason"

@@ -22,11 +22,13 @@ import DialogContent from '@mui/material/DialogContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
 import { endpoints } from 'src/utils/axios';
+import { formatStr } from 'src/utils/format-time';
 
 import { SHIFT_OPTIONS, VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
 
@@ -300,13 +302,17 @@ export function VehicleRequestListView() {
                   onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
                 />
               </Stack>
-              <TextField
-                type="date"
-                required
+              <DatePicker
                 label="Start Date"
-                InputLabelProps={{ shrink: true }}
-                value={form.startDate}
-                onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))}
+                format={formatStr.split.date}
+                value={form.startDate ? dayjs(form.startDate) : null}
+                onChange={(newValue) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    startDate: newValue && newValue.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                  }))
+                }
+                slotProps={{ textField: { fullWidth: true, required: true } }}
               />
               <TextField
                 multiline

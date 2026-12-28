@@ -17,11 +17,13 @@ import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import axios, { endpoints } from 'src/utils/axios';
+import { formatStr } from 'src/utils/format-time';
 
 import { ATTENDANCE_STATUS_OPTIONS } from 'src/constants/billing';
 
@@ -171,14 +173,21 @@ export function AttendanceDailyView() {
 
       <Card>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: 2 }}>
-          <TextField
-            size="small"
-            type="date"
+          <DatePicker
             label="Attendance Date"
-            InputLabelProps={{ shrink: true }}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 200 } }}
+            format={formatStr.split.date}
+            value={date ? dayjs(date) : null}
+            onChange={(newValue) => {
+              if (newValue && newValue.isValid()) {
+                setDate(newValue.format('YYYY-MM-DD'));
+              }
+            }}
+            slotProps={{
+              textField: {
+                size: 'small',
+                sx: { width: { xs: '100%', sm: 200 } },
+              },
+            }}
           />
           <TextField
             size="small"

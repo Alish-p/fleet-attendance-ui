@@ -16,11 +16,13 @@ import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { paths } from 'src/routes/paths';
 import { useRouter, useParams } from 'src/routes/hooks';
 
 import { endpoints } from 'src/utils/axios';
+import { formatStr } from 'src/utils/format-time';
 
 import {
   BILLING_BASIS_OPTIONS,
@@ -248,27 +250,33 @@ export function ContractFormView() {
 
                 {/* Effective date range + status in one line */}
                 <Grid item xs={12} md={4}>
-                  <TextField
-                    fullWidth
-                    required
-                    type="date"
+                  <DatePicker
                     label="Effective From"
-                    InputLabelProps={{ shrink: true }}
-                    value={form.effectiveFrom}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, effectiveFrom: e.target.value }))
+                    format={formatStr.split.date}
+                    value={form.effectiveFrom ? dayjs(form.effectiveFrom) : null}
+                    onChange={(newValue) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        effectiveFrom:
+                          newValue && newValue.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                      }))
                     }
+                    slotProps={{ textField: { fullWidth: true, required: true } }}
                   />
                 </Grid>
                 <Grid item xs={12} md={4}>
-                  <TextField
-                    fullWidth
-                    required
-                    type="date"
+                  <DatePicker
                     label="Effective To"
-                    InputLabelProps={{ shrink: true }}
-                    value={form.effectiveTo}
-                    onChange={(e) => setForm((prev) => ({ ...prev, effectiveTo: e.target.value }))}
+                    format={formatStr.split.date}
+                    value={form.effectiveTo ? dayjs(form.effectiveTo) : null}
+                    onChange={(newValue) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        effectiveTo:
+                          newValue && newValue.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                      }))
+                    }
+                    slotProps={{ textField: { fullWidth: true, required: true } }}
                   />
                 </Grid>
                 <Grid item xs={12} md={4}>
