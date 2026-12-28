@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
 import Card from '@mui/material/Card';
@@ -9,12 +9,16 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import CardHeader from '@mui/material/CardHeader';
 import LoadingButton from '@mui/lab/LoadingButton';
+import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
+
+import { normalizeVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import { STATES } from 'src/constants/states';
 import {
   SHIFT_OPTIONS,
   BILLING_BASIS_OPTIONS,
   CUSTOMER_TAX_OPTIONS,
+  DEFAULT_VEHICLE_TYPES,
   EXTRA_HOUR_BASIS_OPTIONS,
   TRANSPORTER_TAX_OPTIONS,
 } from 'src/constants/billing';
@@ -25,6 +29,8 @@ import { Label } from 'src/components/label';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useTenant, useUpdateTenant } from 'src/query/use-tenant';
+
+const filterVehicleTypes = createFilterOptions();
 
 export function SettingsView() {
   const { data: tenant } = useTenant();
@@ -44,6 +50,7 @@ export function SettingsView() {
     bankName: '',
     accNo: '',
     ifsc: '',
+    vehicleTypes: DEFAULT_VEHICLE_TYPES,
     defaultShiftHours: 12,
     defaultMonthlyDays: 30,
     defaultBillingBasis: 'full',
@@ -55,8 +62,14 @@ export function SettingsView() {
     defaultTdsPercentage: 1,
   });
 
+  const vehicleTypeOptions = useMemo(
+    () => normalizeVehicleTypes([...form.vehicleTypes, ...DEFAULT_VEHICLE_TYPES]),
+    [form.vehicleTypes]
+  );
+
   useEffect(() => {
     if (!tenant) return;
+    const configuredTypes = normalizeVehicleTypes(tenant.config?.vehicle?.types);
     setForm({
       name: tenant.name || '',
       tagline: tenant.tagline || '',
@@ -71,6 +84,7 @@ export function SettingsView() {
       bankName: tenant.bankDetails?.name || '',
       accNo: tenant.bankDetails?.accNo || '',
       ifsc: tenant.bankDetails?.ifsc || '',
+      vehicleTypes: configuredTypes.length > 0 ? configuredTypes : DEFAULT_VEHICLE_TYPES,
       defaultShiftHours: tenant.config?.attendance?.defaultShiftHours || 12,
       defaultMonthlyDays: tenant.config?.attendance?.defaultMonthlyDays || 30,
       defaultBillingBasis: tenant.config?.attendance?.defaultBillingBasis || 'full',
@@ -86,7 +100,18 @@ export function SettingsView() {
   const setField = (key) => (e) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  const handleVehicleTypesChange = (_, newValue) => {
+    const normalized = normalizeVehicleTypes(
+      newValue.map((item) => (item?.inputValue ? item.inputValue : item))
+    );
+    setForm((prev) => ({ ...prev, vehicleTypes: normalized }));
+  };
+
   const handleSave = async () => {
+    if (form.vehicleTypes.length === 0) {
+      toast.error('At least one vehicle type is required');
+      return;
+    }
     try {
       await updateTenant.mutateAsync({
         name: form.name,
@@ -101,6 +126,9 @@ export function SettingsView() {
         legalInfo: { gstNumber: form.gstNumber, panNumber: form.panNumber, registeredState: form.state },
         bankDetails: { name: form.bankName, accNo: form.accNo, ifsc: form.ifsc },
         config: {
+          vehicle: {
+            types: form.vehicleTypes,
+          },
           attendance: {
             defaultShiftHours: Number(form.defaultShiftHours),
             defaultMonthlyDays: Number(form.defaultMonthlyDays),
@@ -189,6 +217,63 @@ export function SettingsView() {
               <TextField fullWidth label="IFSC" value={form.ifsc} onChange={setField('ifsc')} />
             </Grid>
           </Grid>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Vehicle Configuration"
+            subheader="Manage vehicle types available across vehicles, contracts, client requests, and deployments."
+            sx={{ mb: 2 }}
+          />
+          <Divider />
+          <Stack sx={{ p: 3 }}>
+            <Autocomplete
+              multiple
+              freeSolo
+              filterSelectedOptions
+              selectOnFocus
+              clearOnBlur={false}
+              handleHomeEndKeys
+              options={vehicleTypeOptions}
+              value={form.vehicleTypes}
+              onChange={handleVehicleTypesChange}
+              filterOptions={(optionsList, params) => {
+                const filtered = filterVehicleTypes(optionsList, params);
+                const inputValue = params.inputValue.trim();
+                const isExisting = [...optionsList, ...form.vehicleTypes].some(
+                  (opt) =>
+                    opt.label.toLowerCase() === inputValue.toLowerCase() ||
+                    opt.value.toLowerCase() === inputValue.toLowerCase()
+                );
+                if (inputValue !== '' && !isExisting) {
+                  filtered.push({
+                    inputValue,
+                    label: `Add "${inputValue}"`,
+                    value: inputValue,
+                  });
+                }
+                return filtered;
+              }}
+              getOptionLabel={(option) => {
+                if (typeof option === 'string') return option;
+                if (option?.inputValue) return option.inputValue;
+                return option?.label || '';
+              }}
+              isOptionEqualToValue={(option, value) =>
+                String(option?.value || '').toLowerCase() ===
+                String(value?.value || '').toLowerCase()
+              }
+              renderOption={(props, option) => <li {...props}>{option.label}</li>}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Vehicle Types"
+                  placeholder="Type a vehicle type and press Enter"
+                  helperText="Press Enter to add custom vehicle types. Removing a tag hides it from new selections without deleting existing records."
+                />
+              )}
+            />
+          </Stack>
         </Card>
 
         <Card>

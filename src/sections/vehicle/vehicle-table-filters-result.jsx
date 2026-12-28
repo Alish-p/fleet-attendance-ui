@@ -1,5 +1,7 @@
 import Chip from '@mui/material/Chip';
 
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
+
 import { chipProps, FiltersBlock, FiltersResult } from 'src/components/filters-result';
 
 // ----------------------------------------------------------------------
@@ -13,6 +15,8 @@ export function VehicleTableFiltersResult({
   onClearTransporter,
   sx,
 }) {
+  const { getVehicleTypeLabel } = useVehicleTypes();
+
   return (
     <FiltersResult totalResults={totalResults} onReset={onResetFilters} sx={sx}>
       <FiltersBlock label="Search:" isShow={Boolean(filters.search)}>
@@ -22,7 +26,7 @@ export function VehicleTableFiltersResult({
       <FiltersBlock label="Vehicle Type:" isShow={filters.vehicleType !== 'all'}>
         <Chip
           {...chipProps}
-          label={filters.vehicleType}
+          label={getVehicleTypeLabel(filters.vehicleType)}
           onDelete={() => onFilters('vehicleType', 'all')}
         />
       </FiltersBlock>

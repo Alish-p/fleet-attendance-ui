@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useState, useEffect } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
 import Box from '@mui/material/Box';
@@ -14,6 +14,7 @@ import CardHeader from '@mui/material/CardHeader';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
+import Autocomplete from '@mui/material/Autocomplete';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -22,6 +23,7 @@ import { paths } from 'src/routes/paths';
 import { useRouter, useParams } from 'src/routes/hooks';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
@@ -44,7 +46,7 @@ import {
 import { useResourceItem, useResourceMutations } from 'src/query/use-resource';
 
 const EMPTY_SLAB = {
-  vehicleType: 'BOLERO',
+  vehicleType: '',
   monthlyDays: 30,
   contractHours: 12,
   monthlyKm: 3000,
@@ -60,6 +62,9 @@ export function ContractFormView() {
 
   const customerDialog = useBoolean();
   const transporterDialog = useBoolean();
+  const hasInitializedDefaultSlab = useRef(false);
+  const { vehicleTypes, defaultVehicleType, getVehicleTypeLabel } = useVehicleTypes();
+  const vehicleTypeValues = useMemo(() => vehicleTypes.map((opt) => opt.value), [vehicleTypes]);
   const { data: existing } = useResourceItem('contracts', endpoints.contracts, id);
   const { createMutation, updateMutation } = useResourceMutations('contracts', endpoints.contracts);
 
@@ -105,6 +110,17 @@ export function ContractFormView() {
       setSelectedTransporter(existing.transporterId);
     }
   }, [existing]);
+
+  useEffect(() => {
+    if (isEdit || hasInitializedDefaultSlab.current || !defaultVehicleType) return;
+    hasInitializedDefaultSlab.current = true;
+    setForm((prev) => ({
+      ...prev,
+      slabs: prev.slabs.map((slab, idx) =>
+        idx === 0 && !slab.vehicleType ? { ...slab, vehicleType: defaultVehicleType } : slab
+      ),
+    }));
+  }, [isEdit, defaultVehicleType]);
 
   const updateSlab = (index, field, value) => {
     setForm((prev) => ({
@@ -351,7 +367,10 @@ export function ContractFormView() {
                   variant="outlined"
                   startIcon={<Iconify icon="mingcute:add-line" />}
                   onClick={() =>
-                    setForm((prev) => ({ ...prev, slabs: [...prev.slabs, { ...EMPTY_SLAB }] }))
+                    setForm((prev) => ({
+                      ...prev,
+                      slabs: [...prev.slabs, { ...EMPTY_SLAB, vehicleType: defaultVehicleType }],
+                    }))
                   }
                 >
                   Add Slab
@@ -369,14 +388,29 @@ export function ContractFormView() {
                   alignItems="center"
                   sx={{ minWidth: 920 }}
                 >
-                  <TextField
+                  <Autocomplete
+                    freeSolo
                     size="small"
-                    required
-                    label={idx === 0 ? 'Vehicle Type' : undefined}
-                    placeholder="e.g. BOLERO, 14 FT"
-                    value={slab.vehicleType}
-                    onChange={(e) => updateSlab(idx, 'vehicleType', e.target.value)}
-                    sx={{ flex: 2 }}
+                    options={vehicleTypeValues}
+                    value={slab.vehicleType || ''}
+                    getOptionLabel={(option) =>
+                      typeof option === 'string' ? getVehicleTypeLabel(option) : ''
+                    }
+                    onChange={(_, newValue) => updateSlab(idx, 'vehicleType', newValue || '')}
+                    onInputChange={(_, newInputValue, reason) => {
+                      if (reason === 'input' || reason === 'clear') {
+                        updateSlab(idx, 'vehicleType', newInputValue);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        required
+                        label={idx === 0 ? 'Vehicle Type' : undefined}
+                        placeholder="Select or type"
+                      />
+                    )}
+                    sx={{ flex: 2, minWidth: 160 }}
                   />
                   <TextField
                     size="small"

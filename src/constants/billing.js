@@ -36,14 +36,14 @@ export const ADVANCE_TYPES = [
   'Other',
 ];
 
-export const VEHICLE_TYPE_OPTIONS = [
-  'BOLERO',
-  'Pickup',
-  'Tata 407',
-  '14 FT',
-  '17 FT',
-  '20 FT',
-  '24 FT',
+export const DEFAULT_VEHICLE_TYPES = [
+  { label: 'Bolero', value: 'BOLERO' },
+  { label: 'Pickup', value: 'Pickup' },
+  { label: 'Tata 407', value: 'Tata 407' },
+  { label: '14 FT', value: '14 FT' },
+  { label: '17 FT', value: '17 FT' },
+  { label: '20 FT', value: '20 FT' },
+  { label: '24 FT', value: '24 FT' },
 ];
 
 export const SHIFT_OPTIONS = [12, 24];

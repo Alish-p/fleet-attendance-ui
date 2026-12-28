@@ -21,6 +21,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
 import { useFilters } from 'src/hooks/use-filters';
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import { endpoints } from 'src/utils/axios';
 
@@ -52,6 +53,7 @@ const DEFAULT_FILTERS = {
 export function VehicleListView() {
   const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const filterTransporterDialog = useBoolean();
+  const { getVehicleTypeLabel } = useVehicleTypes();
   const { filters, handleFilters, handleResetFilters, canReset } = useFilters(DEFAULT_FILTERS, {
     onResetPage: table.onResetPage,
   });
@@ -80,13 +82,21 @@ export function VehicleListView() {
 
   const tabItems = [
     { value: 'all', label: 'All', count: allCount },
-    ...typeCounts.map((item) => ({ value: item.value, label: item.value, count: item.count })),
+    ...typeCounts.map((item) => ({
+      value: item.value,
+      label: getVehicleTypeLabel(item.value),
+      count: item.count,
+    })),
   ];
   if (
     filters.vehicleType !== 'all' &&
     !tabItems.some((item) => item.value === filters.vehicleType)
   ) {
-    tabItems.push({ value: filters.vehicleType, label: filters.vehicleType, count: 0 });
+    tabItems.push({
+      value: filters.vehicleType,
+      label: getVehicleTypeLabel(filters.vehicleType),
+      count: 0,
+    });
   }
 
   const handleClearTransporter = useCallback(() => {
@@ -228,7 +238,7 @@ export function VehicleListView() {
                         {row.vehicleNo}
                       </Link>
                     </TableCell>
-                    <TableCell>{row.vehicleType || '-'}</TableCell>
+                    <TableCell>{getVehicleTypeLabel(row.vehicleType) || '-'}</TableCell>
                     <TableCell>
                       {row.isOwn ? (
                         'Own Fleet'

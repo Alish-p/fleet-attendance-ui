@@ -1,13 +1,8 @@
 import { useMemo } from 'react';
 
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { endpoints } from 'src/utils/axios';
-
-import { getTaxTypeColor, formatTaxTypeLabel } from 'src/constants/billing';
-
-import { Label } from 'src/components/label';
 
 import { ResourceSelectDialog } from './resource-select-dialog';
 
@@ -38,16 +33,9 @@ export function CustomerSelectDialog({
       onSelect={onCustomerChange}
       renderItemContent={(customer) => (
         <>
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.25 }}>
-            <Typography variant="subtitle2" noWrap>
-              {customer.customerName}
-            </Typography>
-            {customer.taxType && (
-              <Label variant="soft" color={getTaxTypeColor(customer.taxType)}>
-                {formatTaxTypeLabel(customer.taxType)}
-              </Label>
-            )}
-          </Stack>
+          <Typography variant="subtitle2" noWrap sx={{ mb: 0.25 }}>
+            {customer.customerName}
+          </Typography>
           <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
             {[customer.city || customer.state, customer.cellNo]
               .filter(Boolean)

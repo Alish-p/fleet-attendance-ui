@@ -29,11 +29,12 @@ import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import axios, { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
 
-import { SHIFT_OPTIONS, VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
+import { SHIFT_OPTIONS } from 'src/constants/billing';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -61,8 +62,8 @@ const EMPTY_FORM = {
   transporterContractId: '',
   primaryVehicleId: '',
   driverId: '',
-  billedVehicleType: 'BOLERO',
-  vendorVehicleType: 'Pickup',
+  billedVehicleType: '',
+  vendorVehicleType: '',
   city: '',
   hub: '',
   shiftHours: 12,
@@ -81,6 +82,7 @@ export function DeploymentListView() {
   const driverDialog = useBoolean();
   const replaceVehicleDialog = useBoolean();
   const replaceDriverDialog = useBoolean();
+  const { vehicleTypes, defaultVehicleType, getVehicleTypeLabel } = useVehicleTypes();
 
   const [createOpen, setCreateOpen] = useState(Boolean(initialRequestId));
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -126,15 +128,15 @@ export function DeploymentListView() {
         requestId: reqDoc._id,
         customerId: reqDoc.customerId?._id || reqDoc.customerId || '',
         customerContractId: reqDoc.customerContractId?._id || reqDoc.customerContractId || '',
-        billedVehicleType: reqDoc.vehicleType || prev.billedVehicleType,
-        vendorVehicleType: reqDoc.vehicleType || prev.vendorVehicleType,
+        billedVehicleType: reqDoc.vehicleType || prev.billedVehicleType || defaultVehicleType,
+        vendorVehicleType: reqDoc.vehicleType || prev.vendorVehicleType || defaultVehicleType,
         city: reqDoc.city || '',
         hub: reqDoc.hub || '',
         shiftHours: reqDoc.shiftHours || 12,
         monthlyDays: reqDoc.monthlyDays || 30,
       }));
     }
-  }, [initialRequestId, requests]);
+  }, [initialRequestId, requests, defaultVehicleType]);
 
   const customerContracts = useMemo(
     () =>
@@ -182,7 +184,11 @@ export function DeploymentListView() {
       setSelectedTransporter(null);
       setSelectedVehicle(null);
       setSelectedDriver(null);
-      setForm(EMPTY_FORM);
+      setForm({
+        ...EMPTY_FORM,
+        billedVehicleType: defaultVehicleType,
+        vendorVehicleType: defaultVehicleType,
+      });
     } catch (err) {
       toast.error(err?.message || 'Failed to deploy vehicle');
     }
@@ -219,7 +225,14 @@ export function DeploymentListView() {
           <Button
             variant="contained"
             startIcon={<Iconify icon="mingcute:add-line" />}
-            onClick={() => setCreateOpen(true)}
+            onClick={() => {
+              setForm((prev) => ({
+                ...prev,
+                billedVehicleType: prev.billedVehicleType || defaultVehicleType,
+                vendorVehicleType: prev.vendorVehicleType || defaultVehicleType,
+              }));
+              setCreateOpen(true);
+            }}
           >
             Deploy Vehicle
           </Button>
@@ -286,7 +299,7 @@ export function DeploymentListView() {
                         )}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {row.billedVehicleType}{' '}
+                        {getVehicleTypeLabel(row.billedVehicleType)}{' '}
                         {row.customerContractId?.contractNo
                           ? `• ${row.customerContractId.contractNo}`
                           : ''}
@@ -308,7 +321,7 @@ export function DeploymentListView() {
                         )}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {row.vendorVehicleType || row.billedVehicleType}{' '}
+                        {getVehicleTypeLabel(row.vendorVehicleType || row.billedVehicleType)}{' '}
                         {row.transporterContractId?.contractNo
                           ? `• ${row.transporterContractId.contractNo}`
                           : ''}
@@ -494,11 +507,15 @@ export function DeploymentListView() {
                     setForm((prev) => ({ ...prev, billedVehicleType: e.target.value }))
                   }
                 >
-                  {VEHICLE_TYPE_OPTIONS.map((v) => (
-                    <MenuItem key={v} value={v}>
-                      {v}
+                  {vehicleTypes.map((v) => (
+                    <MenuItem key={v.value} value={v.value}>
+                      {v.label}
                     </MenuItem>
                   ))}
+                  {form.billedVehicleType &&
+                    !vehicleTypes.some((v) => v.value === form.billedVehicleType) && (
+                      <MenuItem value={form.billedVehicleType}>{form.billedVehicleType}</MenuItem>
+                    )}
                 </TextField>
                 <TextField
                   select
@@ -509,11 +526,15 @@ export function DeploymentListView() {
                     setForm((prev) => ({ ...prev, vendorVehicleType: e.target.value }))
                   }
                 >
-                  {VEHICLE_TYPE_OPTIONS.map((v) => (
-                    <MenuItem key={v} value={v}>
-                      {v}
+                  {vehicleTypes.map((v) => (
+                    <MenuItem key={v.value} value={v.value}>
+                      {v.label}
                     </MenuItem>
                   ))}
+                  {form.vendorVehicleType &&
+                    !vehicleTypes.some((v) => v.value === form.vendorVehicleType) && (
+                      <MenuItem value={form.vendorVehicleType}>{form.vendorVehicleType}</MenuItem>
+                    )}
                 </TextField>
               </Stack>
 

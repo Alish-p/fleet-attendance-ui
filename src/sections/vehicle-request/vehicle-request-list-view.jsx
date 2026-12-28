@@ -30,11 +30,12 @@ import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import { endpoints } from 'src/utils/axios';
 import { formatStr } from 'src/utils/format-time';
 
-import { SHIFT_OPTIONS, VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
+import { SHIFT_OPTIONS } from 'src/constants/billing';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -62,7 +63,7 @@ const EMPTY_FORM = {
   customerContractId: '',
   city: '',
   hub: '',
-  vehicleType: 'BOLERO',
+  vehicleType: '',
   shiftHours: 12,
   monthlyDays: 30,
   quantity: 1,
@@ -74,6 +75,7 @@ export function VehicleRequestListView() {
   const router = useRouter();
   const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
   const customerDialog = useBoolean();
+  const { vehicleTypes, defaultVehicleType, getVehicleTypeLabel } = useVehicleTypes();
   const [open, setOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -116,7 +118,7 @@ export function VehicleRequestListView() {
       toast.success('Client request created');
       setOpen(false);
       setSelectedCustomer(null);
-      setForm(EMPTY_FORM);
+      setForm({ ...EMPTY_FORM, vehicleType: defaultVehicleType });
     } catch (err) {
       toast.error(err?.message || 'Failed to create request');
     }
@@ -131,7 +133,13 @@ export function VehicleRequestListView() {
           <Button
             variant="contained"
             startIcon={<Iconify icon="mingcute:add-line" />}
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              setForm((prev) => ({
+                ...prev,
+                vehicleType: prev.vehicleType || defaultVehicleType,
+              }));
+              setOpen(true);
+            }}
           >
             New Request
           </Button>
@@ -198,7 +206,7 @@ export function VehicleRequestListView() {
                       </TableCell>
                       <TableCell>{[row.city, row.hub].filter(Boolean).join(' / ')}</TableCell>
                       <TableCell>
-                        {row.vehicleType} • {row.shiftHours}h
+                        {getVehicleTypeLabel(row.vehicleType) || '-'} • {row.shiftHours}h
                       </TableCell>
                       <TableCell sx={{ width: 160 }}>
                         <Typography variant="caption">
@@ -300,11 +308,15 @@ export function VehicleRequestListView() {
                   value={form.vehicleType}
                   onChange={(e) => setForm((prev) => ({ ...prev, vehicleType: e.target.value }))}
                 >
-                  {VEHICLE_TYPE_OPTIONS.map((v) => (
-                    <MenuItem key={v} value={v}>
-                      {v}
+                  {vehicleTypes.map((v) => (
+                    <MenuItem key={v.value} value={v.value}>
+                      {v.label}
                     </MenuItem>
                   ))}
+                  {form.vehicleType &&
+                    !vehicleTypes.some((v) => v.value === form.vehicleType) && (
+                      <MenuItem value={form.vehicleType}>{form.vehicleType}</MenuItem>
+                    )}
                 </TextField>
                 <TextField
                   select

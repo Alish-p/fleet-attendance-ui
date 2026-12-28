@@ -24,6 +24,8 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
+
 import axios, { endpoints } from 'src/utils/axios';
 
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -40,6 +42,7 @@ import { useResourceList, useResourceMutations } from 'src/query/use-resource';
 export function ContractListView() {
   const router = useRouter();
   const table = useTable({ defaultRowsPerPage: 10, syncToUrl: true });
+  const { getVehicleTypeLabel } = useVehicleTypes();
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
@@ -195,7 +198,13 @@ export function ContractListView() {
                     row.partyType === 'customer'
                       ? row.customerId?.customerName
                       : row.transporterId?.transportName;
-                  const vehicleTypes = [...new Set((row.slabs || []).map((s) => s.vehicleType))];
+                  const vehicleTypes = [
+                    ...new Set(
+                      (row.slabs || [])
+                        .map((s) => getVehicleTypeLabel(s.vehicleType))
+                        .filter(Boolean)
+                    ),
+                  ];
 
                   return (
                     <TableRow key={row._id} hover selected={selected.includes(row._id)}>

@@ -15,10 +15,10 @@ import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useVehicleTypes } from 'src/hooks/use-vehicle-types';
 
 import { endpoints } from 'src/utils/axios';
 
-import { VEHICLE_TYPE_OPTIONS } from 'src/constants/billing';
 import { useResourceMutations } from 'src/query/use-resource';
 
 import { TransporterSelectDialog } from 'src/components/entity-dialogs';
@@ -28,7 +28,7 @@ import { DialogSelectButton } from 'src/components/dialog-select-button';
 
 const INITIAL_VALUES = {
   vehicleNo: '',
-  vehicleType: 'BOLERO',
+  vehicleType: '',
   vehicleCompany: '',
   isOwn: false,
   transporter: '',
@@ -37,6 +37,7 @@ const INITIAL_VALUES = {
 
 export function VehicleFormDialog({ open, onClose, record = null }) {
   const transporterDialog = useBoolean();
+  const { vehicleTypes, defaultVehicleType } = useVehicleTypes();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [selectedTransporter, setSelectedTransporter] = useState(null);
 
@@ -55,9 +56,9 @@ export function VehicleFormDialog({ open, onClose, record = null }) {
       });
     } else {
       setSelectedTransporter(null);
-      setValues(INITIAL_VALUES);
+      setValues({ ...INITIAL_VALUES, vehicleType: defaultVehicleType });
     }
-  }, [open, record]);
+  }, [open, record, defaultVehicleType]);
 
   const setField = (name, value) => setValues((prev) => ({ ...prev, [name]: value }));
 
@@ -103,14 +104,15 @@ export function VehicleFormDialog({ open, onClose, record = null }) {
                   value={values.vehicleType}
                   onChange={(e) => setField('vehicleType', e.target.value)}
                 >
-                  {VEHICLE_TYPE_OPTIONS.map((opt) => (
-                    <MenuItem key={opt} value={opt}>
-                      {opt}
+                  {vehicleTypes.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>
+                      {opt.label}
                     </MenuItem>
                   ))}
-                  {values.vehicleType && !VEHICLE_TYPE_OPTIONS.includes(values.vehicleType) && (
-                    <MenuItem value={values.vehicleType}>{values.vehicleType}</MenuItem>
-                  )}
+                  {values.vehicleType &&
+                    !vehicleTypes.some((opt) => opt.value === values.vehicleType) && (
+                      <MenuItem value={values.vehicleType}>{values.vehicleType}</MenuItem>
+                    )}
                 </TextField>
                 <TextField
                   fullWidth
