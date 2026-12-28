@@ -183,8 +183,22 @@ export function ContractFormView() {
           { name: 'Contracts', href: paths.dashboard.contract.root },
           { name: isEdit ? 'Edit' : 'Create' },
         ]}
-        sx={{ mb: 3 }}
+        sx={{ mb: { xs: 3, md: 4 } }}
       />
+
+      <Stack alignItems="center" sx={{ mb: { xs: 3, md: 4 } }}>
+        <ToggleButtonGroup
+          exclusive
+          color="warning"
+          value={form.partyType}
+          onChange={(_, val) => {
+            if (val) setForm((prev) => ({ ...prev, partyType: val }));
+          }}
+        >
+          <ToggleButton value="customer">Customer</ToggleButton>
+          <ToggleButton value="transporter">Transporter</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
 
       <Box component="form" onSubmit={handleSubmit}>
         <Stack spacing={3}>
@@ -192,19 +206,6 @@ export function ContractFormView() {
             <CardHeader title="Contract Details" sx={{ mb: 2 }} />
             <Divider />
             <Stack spacing={2.5} sx={{ p: 3 }}>
-              <ToggleButtonGroup
-                exclusive
-                fullWidth
-                color="warning"
-                value={form.partyType}
-                onChange={(_, val) => {
-                  if (val) setForm((prev) => ({ ...prev, partyType: val }));
-                }}
-              >
-                <ToggleButton value="customer">Customer</ToggleButton>
-                <ToggleButton value="transporter">Transporter</ToggleButton>
-              </ToggleButtonGroup>
-
               <Grid container spacing={2}>
                 <Grid item xs={12} md={4}>
                   {form.partyType === 'customer' ? (
