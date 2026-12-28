@@ -32,7 +32,6 @@ const INITIAL_VALUES = {
   vehicleCompany: '',
   isOwn: false,
   transporter: '',
-  currentOdometer: 0,
   isActive: true,
 };
 
@@ -138,14 +137,6 @@ export function VehicleFormDialog({ open, onClose, record = null }) {
                   iconNameSelected="mdi:truck-outline"
                 />
               )}
-              <TextField
-                type="number"
-                label="Current Odometer (km)"
-                value={values.currentOdometer}
-                onChange={(e) =>
-                  setField('currentOdometer', e.target.value === '' ? '' : Number(e.target.value))
-                }
-              />
               <FormControlLabel
                 control={
                   <Switch

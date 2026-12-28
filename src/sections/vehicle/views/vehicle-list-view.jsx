@@ -187,7 +187,6 @@ export function VehicleListView() {
                 <TableCell>Vehicle No</TableCell>
                 <TableCell>Type</TableCell>
                 <TableCell>Transporter</TableCell>
-                <TableCell>Odometer (km)</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right" sx={{ width: 56 }} />
               </TableRow>
@@ -195,21 +194,21 @@ export function VehicleListView() {
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} />
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && isError && (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                     <Typography color="error">Failed to load vehicles.</Typography>
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && !isError && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6}>
+                  <TableCell colSpan={5}>
                     <EmptyContent title="No vehicles found" sx={{ py: 4 }} />
                   </TableCell>
                 </TableRow>
@@ -246,7 +245,6 @@ export function VehicleListView() {
                         '-'
                       )}
                     </TableCell>
-                    <TableCell>{row.currentOdometer || '-'}</TableCell>
                     <TableCell>
                       <Label color={row.isActive ? 'success' : 'default'}>
                         {row.isActive ? 'Active' : 'Inactive'}

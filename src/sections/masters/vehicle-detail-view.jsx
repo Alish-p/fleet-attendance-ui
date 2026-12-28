@@ -143,14 +143,6 @@ export function VehicleDetailView() {
             <Grid container spacing={3}>
               <Grid item xs={12} sm={6}>
                 <DetailSummaryTile
-                  icon="solar:speedometer-bold"
-                  label="Current Odometer"
-                  value={`${(vehicle.currentOdometer || 0).toLocaleString('en-IN')} km`}
-                  color="info"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <DetailSummaryTile
                   icon="solar:route-bold"
                   label="Active Deployments"
                   value={activeDeploymentsCount}
@@ -207,20 +199,6 @@ export function VehicleDetailView() {
                   icon="mdi:weight-lifter"
                   label="Capacity"
                   value={vehicle.loadingCapacity ? `${vehicle.loadingCapacity} Ton` : null}
-                />
-                <DetailInfoRow
-                  icon="solar:speedometer-bold"
-                  label="Odometer"
-                  value={vehicle.currentOdometer ? `${vehicle.currentOdometer} km` : '0 km'}
-                />
-                <DetailInfoRow
-                  icon="solar:clock-circle-bold"
-                  label="Odometer Updated"
-                  value={
-                    vehicle.currentOdometerUpdatedAt
-                      ? dayjs(vehicle.currentOdometerUpdatedAt).format('DD MMM YYYY')
-                      : null
-                  }
                 />
               </Stack>
 

@@ -282,21 +282,20 @@ export function TransporterDetailView() {
                   <TableCell>Vehicle No</TableCell>
                   <TableCell>Type</TableCell>
                   <TableCell>Company</TableCell>
-                  <TableCell align="right">Odometer (km)</TableCell>
                   <TableCell>Status</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {isLoadingVehicles && (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 5 }}>
+                    <TableCell colSpan={4} align="center" sx={{ py: 5 }}>
                       <CircularProgress size={26} />
                     </TableCell>
                   </TableRow>
                 )}
                 {!isLoadingVehicles && vehicles.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={4}>
                       <EmptyContent title="No vehicles linked to this transporter" sx={{ py: 4 }} />
                     </TableCell>
                   </TableRow>
@@ -317,7 +316,6 @@ export function TransporterDetailView() {
                       </TableCell>
                       <TableCell>{veh.vehicleType}</TableCell>
                       <TableCell>{veh.vehicleCompany || '-'}</TableCell>
-                      <TableCell align="right">{veh.currentOdometer || 0}</TableCell>
                       <TableCell>
                         <Label color={veh.isActive ? 'success' : 'default'} variant="soft">
                           {veh.isActive ? 'Active' : 'Inactive'}
