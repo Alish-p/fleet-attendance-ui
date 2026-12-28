@@ -1463,13 +1463,6 @@ export function BillingStatementPDF({ doc, tenant, mode = 'customer', logs = [] 
               value={doc?.issueDate ? dayjs(doc.issueDate).format('DD MMM YYYY') : '—'}
               styles={styles}
             />
-            {!isVendor && doc?.dueDate ? (
-              <InfoRow
-                label="Due Date"
-                value={dayjs(doc.dueDate).format('DD MMM YYYY')}
-                styles={styles}
-              />
-            ) : null}
             {isVendor && doc?.paidDate ? (
               <InfoRow
                 label="Paid Date"

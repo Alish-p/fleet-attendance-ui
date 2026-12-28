@@ -253,11 +253,6 @@ export function CustomerDetailView() {
                 />
                 <DetailInfoRow icon="mdi:card-account-details" label="GST No" value={customer.GSTNo} />
                 <DetailInfoRow icon="mdi:card-bulleted" label="PAN No" value={customer.PANNo} />
-                <DetailInfoRow
-                  icon="mdi:calendar-clock"
-                  label="Due In Days"
-                  value={customer.invoiceDueInDays != null ? `${customer.invoiceDueInDays} days` : null}
-                />
               </Stack>
 
               {hasBankDetails && (

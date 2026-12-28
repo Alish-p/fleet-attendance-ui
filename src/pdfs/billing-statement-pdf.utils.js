@@ -238,7 +238,7 @@ export function getDocumentMeta({ doc, tenant, isVendor }) {
   let declarationTitle = 'DECLARATION';
   let declarationBody =
     tenant?.config?.invoice?.termsAndConditions?.trim() ||
-    'We declare that this invoice shows the actual price of the services described and that all particulars are true and correct. Payment is requested on or before the due date.';
+    'We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.';
 
   if (isVendor) {
     declarationTitle = 'SETTLEMENT NOTE';

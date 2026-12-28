@@ -56,7 +56,6 @@ export function SettingsView() {
     defaultBillingBasis: 'full',
     defaultExtraHourBasis: 'daily',
     invoiceTaxType: 'FCM_18',
-    invoiceDueInDays: 10,
     sacCode: '996511',
     transporterTaxType: 'EXEMPT_0',
     defaultTdsPercentage: 1,
@@ -90,7 +89,6 @@ export function SettingsView() {
       defaultBillingBasis: tenant.config?.attendance?.defaultBillingBasis || 'full',
       defaultExtraHourBasis: tenant.config?.attendance?.defaultExtraHourBasis || 'daily',
       invoiceTaxType: tenant.config?.invoice?.defaultTaxType || 'FCM_18',
-      invoiceDueInDays: tenant.config?.invoice?.defaultDueInDays || 10,
       sacCode: tenant.config?.invoice?.sacCode || '996511',
       transporterTaxType: tenant.config?.transporterPayment?.defaultTaxType || 'EXEMPT_0',
       defaultTdsPercentage: tenant.config?.transporterPayment?.defaultTdsPercentage ?? 1,
@@ -137,7 +135,6 @@ export function SettingsView() {
           },
           invoice: {
             defaultTaxType: form.invoiceTaxType,
-            defaultDueInDays: Number(form.invoiceDueInDays),
             sacCode: form.sacCode,
           },
           transporterPayment: {
@@ -304,7 +301,7 @@ export function SettingsView() {
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} md={4}>
+            <Grid item xs={12} md={6}>
               <TextField select fullWidth label="Default Customer Tax" value={form.invoiceTaxType} onChange={setField('invoiceTaxType')}>
                 {CUSTOMER_TAX_OPTIONS.map((o) => (
                   <MenuItem key={o.value} value={o.value}>
@@ -315,10 +312,7 @@ export function SettingsView() {
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} md={4}>
-              <TextField fullWidth type="number" label="Invoice Due Days" value={form.invoiceDueInDays} onChange={setField('invoiceDueInDays')} />
-            </Grid>
-            <Grid item xs={12} md={4}>
+            <Grid item xs={12} md={6}>
               <TextField fullWidth label="SAC Code" value={form.sacCode} onChange={setField('sacCode')} />
             </Grid>
             <Grid item xs={12} md={6}>

@@ -35,7 +35,6 @@ const INITIAL_VALUES = {
   GSTNo: '',
   PANNo: '',
   taxType: 'FCM_18',
-  invoiceDueInDays: 10,
   isActive: true,
 };
 
@@ -141,32 +140,21 @@ export function CustomerFormDialog({ open, onClose, record = null }) {
                 onChange={(e) => setField('PANNo', e.target.value)}
               />
             </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                select
-                fullWidth
-                label="Default Tax Type"
-                value={values.taxType}
-                onChange={(e) => setField('taxType', e.target.value)}
-              >
-                {CUSTOMER_TAX_OPTIONS.map((opt) => (
-                  <MenuItem key={opt.value} value={opt.value}>
-                    <Label variant="soft" color={opt.color}>
-                      {opt.label}
-                    </Label>
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                fullWidth
-                type="number"
-                label="Due In Days"
-                value={values.invoiceDueInDays}
-                onChange={(e) =>
-                  setField('invoiceDueInDays', e.target.value === '' ? '' : Number(e.target.value))
-                }
-              />
-            </Stack>
+            <TextField
+              select
+              fullWidth
+              label="Default Tax Type"
+              value={values.taxType}
+              onChange={(e) => setField('taxType', e.target.value)}
+            >
+              {CUSTOMER_TAX_OPTIONS.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  <Label variant="soft" color={opt.color}>
+                    {opt.label}
+                  </Label>
+                </MenuItem>
+              ))}
+            </TextField>
             <FormControlLabel
               control={
                 <Switch
