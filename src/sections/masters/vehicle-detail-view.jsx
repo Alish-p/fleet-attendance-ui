@@ -36,6 +36,7 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { HeroHeader } from 'src/components/hero-header-card';
 
+import { VehicleFastagTrackingCard } from './components/vehicle-fastag-tracking-card';
 import {
   DetailInfoRow,
   DetailSummaryTile,
@@ -166,6 +167,9 @@ export function VehicleDetailView() {
                   value={deployments.length}
                   color="primary"
                 />
+              </Grid>
+              <Grid item xs={12}>
+                <VehicleFastagTrackingCard vehicleNo={vehicle.vehicleNo} />
               </Grid>
             </Grid>
           </Grid>

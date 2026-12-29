@@ -26,6 +26,7 @@ export const endpoints = {
   customers: '/api/customers',
   transporters: '/api/transporters',
   vehicles: '/api/vehicles',
+  fastag: '/api/fastag',
   drivers: '/api/drivers',
   contracts: '/api/contracts',
   requests: '/api/vehicle-requests',
